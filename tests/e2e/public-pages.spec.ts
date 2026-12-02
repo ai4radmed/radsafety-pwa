@@ -27,7 +27,7 @@ test.describe('공개 페이지 렌더링 (비로그인)', () => {
         await page.goto('/');
         const card = page.locator('#lawbotCard');
         await expect(card).toHaveAttribute('target', '_blank');
-        await expect(card).toHaveAttribute('href', /^https:\/\//);
+        await expect(card).toHaveAttribute('href', '/api/lawbot-pass');
         await expect(card).toBeHidden();
     });
 

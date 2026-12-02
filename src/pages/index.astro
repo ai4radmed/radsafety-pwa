@@ -1,7 +1,6 @@
 ---
 import DashboardLayout from '../layouts/DashboardLayout.astro';
 import Icon from '../components/Icon.astro';
-import { LAWBOT_URL } from '../consts';
 ---
 
 <DashboardLayout>
@@ -69,7 +68,7 @@ import { LAWBOT_URL } from '../consts';
             </a>
 
             <a
-                href={LAWBOT_URL}
+                href="/api/lawbot-pass"
                 class="card secondary"
                 id="lawbotCard"
                 data-member-only
@@ -80,7 +79,7 @@ import { LAWBOT_URL } from '../consts';
                     <Icon name="book" size="20" class="card-icon" />
                     <h3>법령 챗봇</h3>
                 </div>
-                <p class="card-desc">원자력안전법령·고시 질의응답 · 시범 운영(접근 코드 필요) · 새 탭</p>
+                <p class="card-desc">원자력안전법령·고시 질의응답 · 승인 회원 하루 5건 · 새 탭</p>
             </a>
 
             <a href="/feedback" class="card secondary" data-member-only>

@@ -25,8 +25,9 @@
 
 ## 법령 챗봇 카드 (2026-11-23)
 
-- KINS 카드 다음에 `#lawbotCard` — `LAWBOT_URL`(`src/consts.ts`)로 가는 **외부 링크**(새 탭, `rel="noopener noreferrer"`). 법령 챗봇은 별개 프로젝트·자체 주소이고 앱에서는 링크만 건다(2026-09-20 결정).
-- `data-member-only` — 비가입자에게 숨김. 챗봇이 접근 코드로 막힌 시범 운영이라 문구에 "접근 코드 필요"를 밝힌다. 공개 범위가 바뀌면 문구와 `data-member-only` 를 함께 고친다.
+- KINS 카드 다음에 `#lawbotCard` — 새 탭(`rel="noopener noreferrer"`)으로 `/api/lawbot-pass` 를 연다. 법령 챗봇은 별개 프로젝트·자체 주소다(2026-09-20 결정).
+- **(2026-12-02 변경)** 접근 코드 대신 회원 입장권: `/api/lawbot-pass` 가 로그인·가입 승인을 확인하고 입장권을 붙여 챗봇으로 보낸다(`.spec/src/pages/api/lawbot-pass.md`). 문구는 "승인 회원 하루 5건" — 횟수를 바꾸면 챗봇 환경값 `LAWBOT_ASK_PER_MEMBER` 와 이 문구를 함께 고친다.
+- `data-member-only` — 비가입자에게 숨김. 승인 대기 회원에게는 카드가 보이지만 누르면 "승인 후 이용" 안내가 나온다.
 
 ## 최신 사건·사고 배너 (2026-09-20, K-1 후속)
 
