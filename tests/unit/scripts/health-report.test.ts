@@ -286,6 +286,35 @@ describe('formatReport — 항목 표기 방식 (style)', () => {
         expect(text).not.toContain('암호화 접속');
     });
 
+    it('법령 수집 영역은 큰분류 "법령 챗봇 자료 수집" 으로 묶고 쉬운 말로 옮긴다', () => {
+        const withLaws = {
+            ...richOk,
+            ok: false,
+            sections: [
+                ...richOk.sections,
+                {
+                    key: 'laws',
+                    name: '법령 일일 수집 (radsafety-laws)',
+                    ok: 0,
+                    warn: 1,
+                    fail: 1,
+                    items: [
+                        {
+                            status: 'fail',
+                            label: '법령 수집 멈춤 — 마지막 실행 47시간 전',
+                            detail: '서버 radsafety-sydney 확인 필요',
+                        },
+                        { status: 'warn', label: '법령 수집 일부 실패 1건', detail: '입법예고·행정예고 수집 실패' },
+                    ],
+                },
+            ],
+        };
+        const text = formatReport(withLaws);
+        expect(text).toContain('법령 챗봇 자료 수집');
+        expect(text).toContain('법령 매일 수집 멈춤 (마지막 47시간 전) — 서버 radsafety-sydney 확인 필요 [x]');
+        expect(text).toContain('법령 수집 중 일부 실패 (1건) — 입법예고·행정예고 수집 실패 [!]');
+    });
+
     it('알 수 없는 style 값은 기본(plain)으로 떨어진다', () => {
         expect(formatReport(richOk, { style: 'zzz' })).toBe(formatReport(richOk));
     });
