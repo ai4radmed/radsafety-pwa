@@ -23,13 +23,13 @@ describe('SITE_DESCRIPTION', () => {
 
 describe('APP_VERSION', () => {
     it('예상값과 일치해야 한다', () => {
-        expect(APP_VERSION).toBe('1.0.0');
+        expect(APP_VERSION).toBe('1.1.0');
     });
 });
 
 describe('APP_RELEASE_DATE', () => {
     it('예상값과 일치해야 한다', () => {
-        expect(APP_RELEASE_DATE).toBe('2026-09-20');
+        expect(APP_RELEASE_DATE).toBe('2026-12-02');
     });
 });
 
