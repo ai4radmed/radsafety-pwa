@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatReport, formatKst, shouldSend } from '../../../scripts/health-report.mjs';
+import { formatReport, formatKst, shouldSend, projectTotals } from '../../../scripts/health-report.mjs';
 
 // 명세: .spec/tests/unit/scripts/health-report.spec.md
 
@@ -390,5 +390,93 @@ describe('shouldSend', () => {
     it('all·미설정은 정상이어도 매일 보낸다 (하트비트)', () => {
         expect(shouldSend(okSummary, 'all')).toBe(true);
         expect(shouldSend(okSummary, undefined)).toBe(true);
+    });
+});
+
+describe('formatReport — 묶음 보고 (compact)', () => {
+    const sec = (key: string, name: string, items: { status: string; label: string; detail?: string }[]) => ({
+        key,
+        name,
+        ok: items.filter((i) => i.status === 'ok').length,
+        warn: items.filter((i) => i.status === 'warn').length,
+        fail: items.filter((i) => i.status === 'fail').length,
+        items: items.map((i) => ({ detail: '', ...i })),
+    });
+    const base = {
+        ...okSummary,
+        sections: [
+            sec('https', 'HTTPS 및 도메인', [
+                { status: 'ok', label: 'HSTS 헤더 존재' },
+                { status: 'ok', label: '홈페이지 (/)' },
+            ]),
+            sec('lawbot', '법령 챗봇 (radsafety-lawbot)', [
+                { status: 'ok', label: '챗봇 자가진단 (/api/health)' },
+                { status: 'ok', label: '챗봇 개정 예정 목록 18건' },
+            ]),
+            sec('laws', '법령 일일 수집 (radsafety-laws)', [{ status: 'ok', label: '법령 수집 실행 — 23시간 전' }]),
+        ],
+    };
+
+    it('모두 정상이면 프로젝트당 한 줄 — 항목은 나열하지 않는다', () => {
+        const text = formatReport(base, { style: 'compact', smoke: 'success' });
+        expect(text.split('\n')).toEqual([
+            '아침 점검 — 모두 정상 (3/3곳)',
+            '2026-07-14 08:30 KST',
+            '',
+            'RadSafety 앱 3/3 [o]',
+            '법령 챗봇 2/2 [o]',
+            '법령 수집 1/1 [o]',
+        ]);
+    });
+
+    it('이상이 있는 프로젝트는 맨 위로 올리고 문제 항목만 쉬운 말로 풀어 쓴다', () => {
+        const bad = {
+            ...base,
+            ok: false,
+            sections: base.sections.map((s) =>
+                s.key === 'lawbot'
+                    ? sec('lawbot', s.name, [
+                          { status: 'ok', label: '챗봇 자가진단 (/api/health)' },
+                          { status: 'fail', label: '챗봇 개정 예정 목록 (/api/upcoming.json)', detail: 'HTTP 502' },
+                      ])
+                    : s,
+            ),
+        };
+        const lines = formatReport(bad, { style: 'compact', smoke: 'success', runUrl: 'https://run' }).split('\n');
+        expect(lines[0]).toBe('아침 점검 — 이상 1곳 (2/3곳 정상)');
+        expect(lines[3]).toBe('법령 챗봇 1/2 [x]');
+        expect(lines[4]).toBe('  · 개정 예정 목록 조회 — HTTP 502 [x]');
+        expect(lines).toContain('RadSafety 앱 3/3 [o]');
+        expect(lines[lines.length - 1]).toBe('실행 로그: https://run');
+    });
+
+    it('기대한 프로젝트의 항목이 하나도 없으면 "보고 없음" 으로 이상 처리한다', () => {
+        const noBot = { ...base, sections: base.sections.filter((s) => s.key !== 'lawbot') };
+        const text = formatReport(noBot, { style: 'compact', smoke: 'success' });
+        expect(text).toContain('아침 점검 — 이상 1곳 (2/3곳 정상)');
+        expect(text).toContain('법령 챗봇 보고 없음 [x]');
+    });
+
+    it('어제와 항목 수가 다르면 전부 통과여도 경고한다 — 점검이 조용히 빠지는 것 방지', () => {
+        const prev = projectTotals(base, 'success');
+        expect(prev).toEqual({ 'RadSafety 앱': 3, '법령 챗봇': 2, '법령 수집': 1 });
+        expect(formatReport(base, { style: 'compact', smoke: 'success', prev })).toContain('모두 정상 (3/3곳)');
+
+        const text = formatReport(base, { style: 'compact', smoke: 'success', prev: { ...prev, 'RadSafety 앱': 5 } });
+        expect(text).toContain('아침 점검 — 이상 1곳 (2/3곳 정상)');
+        expect(text).toContain('RadSafety 앱 3/3 [!]');
+        expect(text).toContain('점검 항목 수가 어제 5개에서 3개로 바뀜 [!]');
+    });
+
+    it('매핑에 없는 새 영역은 그 이름의 프로젝트로 덧붙는다(조용한 누락 방지)', () => {
+        const extra = {
+            ...base,
+            sections: [...base.sections, sec('newthing', '새 서비스', [{ status: 'ok', label: 'x' }])],
+        };
+        expect(formatReport(extra, { style: 'compact', smoke: 'success' })).toContain('새 서비스 1/1 [o]');
+    });
+
+    it('요약이 없으면 compact 여도 "점검 실행 자체 실패" 를 낸다', () => {
+        expect(formatReport(null, { style: 'compact' })).toContain('점검 실행 자체 실패');
     });
 });

@@ -482,6 +482,101 @@ async function checkLawsCollect() {
 }
 
 // ──────────────────────────────────────────────────────────────
+// 법령 챗봇(radsafety-lawbot)
+// ──────────────────────────────────────────────────────────────
+//
+// 별개 프로젝트·별개 주소지만 회원에게는 같은 앱의 한 기능이다(홈 카드·법령 소식 알림이 가리킨다).
+// 챗봇에는 자체 감시가 없어 멈춰도 알림이 없었다 → 같은 아침 점검에서 본다. 부작용 없는 조회만.
+// LAWBOT_ACCESS_CODE(secret)가 있으면 실제 질문 1건까지 던진다 — 화면은 열리는데 답만 못 하는 장애
+// (키 만료·월 지출 한도 소진)는 이것으로만 잡힌다. 없으면 그 항목은 건너뛴다.
+const LAWBOT_URL = (process.env.LAWBOT_URL || 'https://radsafety-lawbot.vercel.app').replace(/\/$/, '');
+const LAWBOT_ACCESS_CODE = process.env.LAWBOT_ACCESS_CODE || '';
+
+async function checkLawbot() {
+    section('lawbot', '법령 챗봇 (radsafety-lawbot)');
+    const get = (path, init = {}) =>
+        fetch(`${LAWBOT_URL}${path}`, { redirect: 'manual', signal: AbortSignal.timeout(20000), ...init });
+    const attempt = async (label, fn) => {
+        try {
+            await fn();
+        } catch (err) {
+            fail(label, err.message);
+        }
+    };
+
+    await attempt('챗봇 자가진단 (/api/health)', async () => {
+        const res = await get('/api/health');
+        const body = await res.json();
+        if (body.ok === true) ok('챗봇 자가진단 (/api/health)');
+        else fail('챗봇 자가진단 (/api/health)', `DB ${body.db} · Gemini ${body.gemini}`);
+    });
+
+    await attempt('챗봇 접근 코드 화면 (/enter)', async () => {
+        const res = await get('/enter');
+        if (res.status === 200) ok('챗봇 접근 코드 화면 (/enter)');
+        else fail('챗봇 접근 코드 화면 (/enter)', `HTTP ${res.status}`);
+    });
+
+    // 문지기 — 코드 없이 질문 화면·질문 API 에 닿으면 비용이 드는 호출이 무방비로 열린 것이다.
+    await attempt('챗봇 코드 없는 질문 차단', async () => {
+        const page = await get('/');
+        const api = await get('/api/ask', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', origin: LAWBOT_URL },
+            body: JSON.stringify({ question: '점검' }),
+        });
+        if (page.status === 302 && api.status === 401) ok('챗봇 코드 없는 질문 차단');
+        else fail('챗봇 코드 없는 질문 차단', `화면 HTTP ${page.status} · API HTTP ${api.status}`);
+    });
+
+    await attempt('챗봇 개정 예정 화면 (/upcoming)', async () => {
+        const res = await get('/upcoming');
+        if (res.status === 200) ok('챗봇 개정 예정 화면 (/upcoming)');
+        else fail('챗봇 개정 예정 화면 (/upcoming)', `HTTP ${res.status}`);
+    });
+
+    // 회원 알림(watch laws-upcoming)이 읽는 목록. 비어 있으면 DB 인입이 끊겼거나 판본 연쇄가 깨진 것.
+    await attempt('챗봇 개정 예정 목록 (/api/upcoming.json)', async () => {
+        const res = await get('/api/upcoming.json');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const n = ((await res.json()).items || []).length;
+        if (n > 0) ok(`챗봇 개정 예정 목록 ${n}건`);
+        else fail('챗봇 개정 예정 목록 0건', '목록이 비어 있음');
+    });
+
+    if (!LAWBOT_ACCESS_CODE) {
+        // 경고로 세면 secret 을 넣기 전까지 매일 "이상"이 된다 — 항목에서 빼고 콘솔에만 남긴다.
+        console.log(`  ${YELLOW}- 챗봇 실제 질문 생략 (LAWBOT_ACCESS_CODE 미설정)${RESET}`);
+        return;
+    }
+    await attempt('챗봇 실제 질문 1건', async () => {
+        const enter = await get('/enter', {
+            method: 'POST',
+            headers: { 'content-type': 'application/x-www-form-urlencoded', origin: LAWBOT_URL },
+            body: new URLSearchParams({ code: LAWBOT_ACCESS_CODE }),
+        });
+        const cookie = (enter.headers.get('set-cookie') || '').split(';')[0];
+        if (enter.status !== 302 || !cookie) throw new Error(`접근 코드 통과 실패 (HTTP ${enter.status})`);
+        const started = Date.now();
+        const res = await get('/api/ask', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', origin: LAWBOT_URL, cookie },
+            body: JSON.stringify({ question: '방사선작업종사자의 유효선량한도는?' }),
+            signal: AbortSignal.timeout(60000),
+        });
+        const body = await res.json().catch(() => ({}));
+        const sec = ((Date.now() - started) / 1000).toFixed(1);
+        if (res.status === 429) {
+            warn('챗봇 실제 질문 — 하루 한도에 막힘', body.error || '');
+        } else if (res.ok && body.answer && (body.sources || []).length > 0) {
+            ok(`챗봇 실제 질문 응답 ${sec}초`);
+        } else {
+            fail('챗봇 실제 질문 1건', `HTTP ${res.status} ${body.error || '답 또는 근거 조문 없음'}`);
+        }
+    });
+}
+
+// ──────────────────────────────────────────────────────────────
 // 결과 요약 파일 (아침 보고 발송용)
 // ──────────────────────────────────────────────────────────────
 
@@ -532,6 +627,7 @@ async function main() {
     await checkDoctorHealth();
     await checkResponseTimes();
     await checkLawsCollect();
+    await checkLawbot();
 
     // 결과 요약
     console.log('\n' + '─'.repeat(50));
