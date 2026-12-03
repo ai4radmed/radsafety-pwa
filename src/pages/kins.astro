@@ -21,7 +21,7 @@ const links = [
         org: 'KINS · RASIS',
         desc: '방사선 규제(허가·신고·사용·이동사용 등)에 대한 유권해석 사례와 키워드 검색. 규정 해석이 애매할 때 먼저 찾아보는 창구.',
         url: 'https://rasis.kins.re.kr/?SOS1=true',
-        path: '바로 열리지 않으면 RASIS 메인 → 알림마당 → 방사선규제해석SOS',
+        path: '',
         icon: 'search' as const,
     },
     {
@@ -47,9 +47,8 @@ const links = [
     <div class="kins-container">
         <h1><Icon name="shield" size="20" /> KINS·원안위 공식 자원</h1>
         <p class="intro">
-            한국원자력안전기술원(KINS)과 원자력안전위원회가 제공하는 공식 창구입니다. 2026-07-02 KINS 의료방사선평가실
-            협의에서 앱 연계를 권고받은 항목으로, 링크를 누르면 해당 기관 사이트가 새 탭에서 열립니다(자료의 저작권은 각
-            기관에 있습니다).
+            한국원자력안전기술원(KINS)과 원자력안전위원회가 제공하는 공식 창구입니다. 링크를 누르면 해당 기관 사이트가
+            새 탭에서 열립니다(자료의 저작권은 각 기관에 있습니다).
         </p>
 
         <div class="link-list">
@@ -62,7 +61,7 @@ const links = [
                             <span class="link-org">{l.org}</span>
                         </div>
                         <p class="link-desc">{l.desc}</p>
-                        {l.path && <p class="link-path">{l.path.startsWith('바로') ? l.path : `경로: ${l.path}`}</p>}
+                        {l.path && <p class="link-path">경로: {l.path}</p>}
                     </a>
                 ))
             }
