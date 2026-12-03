@@ -5,6 +5,10 @@ import {
     fetchUpcomingItems,
     fetchPrenoticeItems,
     lawsUpcomingSource,
+    lawsAmendedSource,
+    normalizeAmended,
+    fetchAmendedItems,
+    LAWS_AMENDED_URL,
     lawsPrenoticeSource,
     LAWS_UPCOMING_URL,
     LAWS_PRENOTICE_URL,
@@ -127,5 +131,45 @@ describe('watch/sources laws-prenotice', () => {
         expect(fetchMock.mock.calls[0][0]).toBe(LAWS_PRENOTICE_URL);
         fetchMock.mockResolvedValue({ ok: true, json: async () => ({}) });
         await expect(fetchPrenoticeItems(fetchMock as unknown as typeof fetch)).rejects.toThrow('형식 불일치');
+    });
+});
+
+describe('watch/sources laws-amended', () => {
+    const row = (over = {}) => ({
+        id: 'a72f14e9b06',
+        date: '2026-07-09',
+        title: '원자력안전법 시행규칙 제121조(건강진단)',
+        kind: '개정',
+        cls: 'medical',
+        hash: 'bf52e508931f254d',
+        ...over,
+    });
+
+    it('조문·시행일 위치값을 키로, 전후 본문 지문은 변화 판정에 쓰지 않는다', () => {
+        const [it1] = normalizeAmended({ items: [row()] });
+        expect(it1.externalId).toBe('a72f14e9b06');
+        expect(it1.title).toBe('원자력안전법 시행규칙 제121조(건강진단) — 2026-07-09 시행');
+        expect(it1.category).toBe('개정');
+        // 미러가 글을 다시 가공해 hash 가 흔들려도 "수정" 알림이 가지 않는다
+        expect(normalizeAmended({ items: [row({ hash: 'ffff' })] })[0].fingerprint).toBe(it1.fingerprint);
+        expect(() => normalizeAmended({})).toThrow('형식 불일치');
+    });
+
+    it('방사선 관련(medical)만 회원에게 알리고, 목록에서 빠지는 것은 삭제로 보지 않는다(window)', () => {
+        const [m, o] = normalizeAmended({
+            items: [row(), row({ id: 'b1', cls: 'other', title: '약사법 시행령 제3조' })],
+        });
+        expect(lawsAmendedSource.id).toBe('laws-amended');
+        expect(lawsAmendedSource.mode).toBe('window');
+        expect(lawsAmendedSource.memberFilter!(m)).toBe(true);
+        expect(lawsAmendedSource.memberFilter!(o)).toBe(false);
+        expect(lawsAmendedSource.link).toContain('/amended');
+    });
+
+    it('fetch 는 챗봇의 최근 개정 목록을 읽는다', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [row()] }) });
+        const items = await fetchAmendedItems(fetchMock as unknown as typeof fetch);
+        expect(fetchMock.mock.calls[0][0]).toBe(LAWS_AMENDED_URL);
+        expect(items).toHaveLength(1);
     });
 });
