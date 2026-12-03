@@ -1,18 +1,27 @@
 ---
 import DashboardLayout from '../layouts/DashboardLayout.astro';
 import Icon from '../components/Icon.astro';
+import { countActiveItems } from '../lib/watch/supabase-store';
 
 // KINS 공식 자원 링크 모음. 명세: .spec/src/pages/kins.md
 // KINS 연계 트랙 K-2 (documents/privacy_redesign_plan.md, 2026-07-02 박병현 실장 면담 권고 1·2번 + 4번).
-// RASIS 의 규제해석 SOS·이용자지원간행물 메뉴는 JS 호출이라 직접 주소가 없어(2026-09-20 실측) 메인으로
-// 연결하고 경로를 안내한다. 직접 URL 은 KINS 확인 후 교체.
+// 규제해석 SOS 는 RASIS 가 기관 홈페이지 연결용으로 둔 주소(?SOS1=true)로 바로 연다(2026-12-03 확인).
+// 이용자지원간행물은 JS 메뉴라 직접 주소가 없어 메인으로 연결하고 경로를 안내한다.
+const sosCount = await countActiveItems('kins-sos');
+
+// SOS 화면이 6가지 분류 아래에 제시하는 키워드 중 병원 업무와 맞닿는 것(2026-12-03 화면 대조).
+const sosKeywords = [
+    { task: '안전관리자·종사자 업무', words: '안전관리자 선해임, 대리자 지정, 교육훈련, 건강진단, 피폭방사선량관리' },
+    { task: '허가·검사 업무', words: '허가/변경허가, 신고/변경신고, 시설/정기검사' },
+    { task: '일상 안전관리', words: '기술기준 준수, 방사선/능 측정, 폐기물, 운반' },
+];
 const links = [
     {
         title: '방사선규제해석 SOS',
         org: 'KINS · RASIS',
         desc: '방사선 규제(허가·신고·사용·이동사용 등)에 대한 유권해석 사례와 키워드 검색. 규정 해석이 애매할 때 먼저 찾아보는 창구.',
-        url: 'https://rasis.kins.re.kr/',
-        path: 'RASIS 메인 → 알림마당 → 방사선규제해석SOS',
+        url: 'https://rasis.kins.re.kr/?SOS1=true',
+        path: '바로 열리지 않으면 RASIS 메인 → 알림마당 → 방사선규제해석SOS',
         icon: 'search' as const,
     },
     {
@@ -53,16 +62,52 @@ const links = [
                             <span class="link-org">{l.org}</span>
                         </div>
                         <p class="link-desc">{l.desc}</p>
-                        {l.path && <p class="link-path">경로: {l.path}</p>}
+                        {l.path && <p class="link-path">{l.path.startsWith('바로') ? l.path : `경로: ${l.path}`}</p>}
                     </a>
                 ))
             }
         </div>
 
         <p class="note">
-            ※ RASIS 의 세부 메뉴는 직접 주소가 없어 메인 화면에서 위 경로로 들어가야 합니다. 직접 주소가 확인되면
-            갱신합니다.
+            ※ 이용자지원간행물은 직접 주소가 없어 메인 화면에서 위 경로로 들어가야 합니다. 목록의 분류에서
+            「의료/공급」을 고르면 의료 관련 간행물만 볼 수 있습니다.
         </p>
+
+        <section class="howto" id="sos-howto">
+            <h2>방사선규제해석 SOS 활용 안내</h2>
+            <p>
+                현장에서 올라온 질의에 대해 KINS(한국원자력안전기술원)가 답한 규제 해석 모음입니다.
+                {sosCount !== null && <span class="sos-count"> 현재 {sosCount}건이 공개되어 있습니다.</span>}
+            </p>
+
+            <h3>찾는 방법</h3>
+            <p>
+                의료 분야만 따로 모은 분류는 없습니다. 대부분 모든 허가기관에 공통으로 적용되는 해석이므로, 6가지 분류
+                아래에 제시된 <strong>키워드를 눌러 업무별로</strong> 찾으시기 바랍니다.
+            </p>
+            <ul class="kw-list">
+                {
+                    sosKeywords.map((k) => (
+                        <li>
+                            <strong>{k.task}</strong>: {k.words}
+                        </li>
+                    ))
+                }
+            </ul>
+            <p>
+                「허가/변경허가」처럼 글이 많은 키워드는 위쪽 검색창에 낱말을 함께 넣어 좁히시면 됩니다. 검색범위를
+                「제목」에서 「내용」으로 바꾸면 더 많이 찾을 수 있습니다.
+            </p>
+
+            <h3>유의</h3>
+            <ul>
+                <li>
+                    "진단용"으로 검색되는 글은 대부분 진단용 엑스선 장치에 관한 것으로, 핵의학과 업무와는 적용 법령이
+                    다릅니다.
+                </li>
+                <li>해석은 질의 당시의 법령을 기준으로 합니다. 적용 전에 현행 조문을 확인하시기 바랍니다.</li>
+            </ul>
+        </section>
     </div>
 
     <style>
@@ -136,6 +181,32 @@ const links = [
             margin-top: 1rem;
             font-size: 0.8rem;
             color: var(--text-muted);
+        }
+        .howto {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-card);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        .howto h2 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin: 0 0 0.5rem;
+        }
+        .howto h3 {
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin: 0.9rem 0 0.3rem;
+        }
+        .howto p {
+            margin: 0 0 0.5rem;
+        }
+        .howto ul {
+            margin: 0 0 0.5rem;
+            padding-left: 1.2rem;
         }
     </style>
 </DashboardLayout>
