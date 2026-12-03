@@ -83,7 +83,7 @@ export async function fetchSosItems(fetchImpl: typeof fetch = fetch): Promise<Wa
 export const kinsSosSource: WatchSource = {
     id: 'kins-sos',
     label: 'KINS 방사선규제해석 SOS',
-    guide: 'RASIS 메인 → 알림마당 → 방사선규제해석SOS 에서 관리번호로 찾기',
+    guide: 'RASIS 메인 → 포털 → 알림마당 → 방사선규제해석SOS 에서 관리번호로 찾기',
     link: '/kins',
     fetchItems: () => fetchSosItems(),
 };

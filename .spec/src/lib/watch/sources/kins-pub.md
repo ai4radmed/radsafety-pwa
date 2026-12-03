@@ -6,12 +6,12 @@ RASIS **이용자지원간행물** 어댑터. SOS 와 같은 구조(프레임 �
 
 ## Public API
 
-| 이름                         | 설명                                                                                                           |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `KINS_PUB_LIST_URL`          | `https://rasis.kins.re.kr/adm/pim/selectPblcList.do`                                                           |
-| `normalizePubRows(payload)`  | 순수. `pblcList[]` → `WatchItem[]`. `delYn='Y'` 행 제외. rowCount 불일치 throw.                                |
-| `fetchPubItems(fetchImpl?)`  | POST `pageIndex=1&pageSize=500&prmDclrDivCd=RSP&searchTy=PBLC_TITL&searchKeyword=&pblcClNo=&pblcClSn=`         |
-| `kinsPubSource: WatchSource` | `id 'kins-pub'`, label `KINS 이용자지원간행물`, guide `RASIS 메인 → 알림마당 → 이용자지원간행물`, link `/kins` |
+| 이름                         | 설명                                                                                                                  |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `KINS_PUB_LIST_URL`          | `https://rasis.kins.re.kr/adm/pim/selectPblcList.do`                                                                  |
+| `normalizePubRows(payload)`  | 순수. `pblcList[]` → `WatchItem[]`. `delYn='Y'` 행 제외. rowCount 불일치 throw.                                       |
+| `fetchPubItems(fetchImpl?)`  | POST `pageIndex=1&pageSize=500&prmDclrDivCd=RSP&searchTy=PBLC_TITL&searchKeyword=&pblcClNo=&pblcClSn=`                |
+| `kinsPubSource: WatchSource` | `id 'kins-pub'`, label `KINS 이용자지원간행물`, guide `RASIS 메인 → 포털 → 알림마당 → 이용자지원간행물`, link `/kins` |
 
 ## 매핑
 
