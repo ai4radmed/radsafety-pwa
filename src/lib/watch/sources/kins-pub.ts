@@ -81,7 +81,7 @@ export async function fetchPubItems(fetchImpl: typeof fetch = fetch): Promise<Wa
 export const kinsPubSource: WatchSource = {
     id: 'kins-pub',
     label: 'KINS 이용자지원간행물',
-    guide: 'RASIS 메인 → 알림마당 → 이용자지원간행물',
+    guide: 'RASIS 메인 → 포털 → 알림마당 → 이용자지원간행물',
     link: '/kins',
     fetchItems: () => fetchPubItems(),
 };

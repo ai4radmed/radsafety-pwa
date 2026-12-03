@@ -6,13 +6,13 @@ RASIS **방사선규제해석 SOS** 어댑터. 화면(`/rsp/nob/pii/RadSafeInfoS
 
 ## Public API
 
-| 이름                         | 설명                                                                                                                 |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `KINS_SOS_LIST_URL`          | `https://rasis.kins.re.kr/rsp/nob/pii/selectIntrprtInstList.do`                                                      |
-| `normalizeSosRows(payload)`  | 순수. `faqList[]` → `WatchItem[]`. `pageInfo.rowCount` 와 실제 건수가 다르면 **throw**(잘린 응답 → 삭제 오판 방지).  |
-| `fetchSosItems(fetchImpl?)`  | POST `pageIndex=1&pageSize=500&menuNo=70000011`, `x-requested-with: XMLHttpRequest`, 20초 타임아웃. HTTP 오류 throw. |
-| `sha256(text)`               | 지문 해시(다른 어댑터도 재사용).                                                                                     |
-| `kinsSosSource: WatchSource` | `id 'kins-sos'`, label `KINS 방사선규제해석 SOS`, guide `RASIS 메인 → 알림마당 → 방사선규제해석SOS …`, link `/kins`  |
+| 이름                         | 설명                                                                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `KINS_SOS_LIST_URL`          | `https://rasis.kins.re.kr/rsp/nob/pii/selectIntrprtInstList.do`                                                            |
+| `normalizeSosRows(payload)`  | 순수. `faqList[]` → `WatchItem[]`. `pageInfo.rowCount` 와 실제 건수가 다르면 **throw**(잘린 응답 → 삭제 오판 방지).        |
+| `fetchSosItems(fetchImpl?)`  | POST `pageIndex=1&pageSize=500&menuNo=70000011`, `x-requested-with: XMLHttpRequest`, 20초 타임아웃. HTTP 오류 throw.       |
+| `sha256(text)`               | 지문 해시(다른 어댑터도 재사용).                                                                                           |
+| `kinsSosSource: WatchSource` | `id 'kins-sos'`, label `KINS 방사선규제해석 SOS`, guide `RASIS 메인 → 포털 → 알림마당 → 방사선규제해석SOS …`, link `/kins` |
 
 ## 매핑 (2026-09-20 실측 응답 158건 기준)
 
