@@ -8,7 +8,7 @@ import { kinsPubSource } from './sources/kins-pub';
 import { kinsNoticeSource } from './sources/kins-notice';
 import { nsscPressSource } from './sources/nssc-press';
 import { nsicAccidentSource } from './sources/nsic-accidents';
-import { lawsUpcomingSource, lawsPrenoticeSource } from './sources/laws';
+import { lawsUpcomingSource, lawsAmendedSource, lawsPrenoticeSource } from './sources/laws';
 import type { WatchSource } from './types';
 
 export const WATCH_SOURCES: WatchSource[] = [
@@ -18,6 +18,7 @@ export const WATCH_SOURCES: WatchSource[] = [
     nsscPressSource,
     nsicAccidentSource,
     lawsUpcomingSource,
+    lawsAmendedSource,
     lawsPrenoticeSource,
 ];
 

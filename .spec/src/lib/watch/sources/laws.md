@@ -29,3 +29,11 @@
 3. **회원 필터** — 개정 예정은 `other`(원자로·핵연료 등)만 빼고 `new`(분류 전)는 알린다(새 개정이 분류를 기다리느라 숨지 않게). 예고는 수집기가 `ri-medical` 로 분류한 것만.
 4. 최초 실행은 엔진 규칙대로 baseline(회원 알림 없음). 이후 새로 생긴 것만 소스당 하루 한 통으로 묶여 나간다.
 5. 예고에는 "확정 아님"을 category·label 양쪽에 적는다 — 알림만 읽고 확정된 개정으로 오해하지 않게.
+
+## laws-amended (2026-12-03 추가)
+
+- `lawsAmendedSource`: `id 'laws-amended'`, label `법령 개정 시행`, window 모드, 회원 필터 `cls === 'medical'`, link = 챗봇 `/amended`.
+- 원천 `LAWS_AMENDED_URL` = 챗봇 `/api/amended.json`(radsafety-laws 의 `data/amend-history.json` — 최근 1년에 시행된 개정, 조문별 전후 본문).
+- externalId = 조문·시행일 위치값(화면의 `#위치`와 같다). 지문 = `id·kind·date` — 전후 본문 지문(`hash`)은 넣지 않는다(미러 재가공으로 흔들린다).
+- 개정 예정(`laws-upcoming`)과의 관계: 예정으로 알린 것이 시행되는 날 한 번 더 "시행"으로 알린다. 공포와 동시에 시행돼 예정 목록에 뜨지 않은 개정도 여기서 잡힌다.
+- 첫 실행은 baseline(기존 70여 건 알림 없음).
