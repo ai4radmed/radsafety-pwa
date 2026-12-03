@@ -61,6 +61,9 @@ test.describe('공개 페이지 렌더링 (비로그인)', () => {
         await expect(page.locator('.link-card')).toHaveCount(3);
         await expect(page.locator('.link-card[href^="https://rasis.kins.re.kr"]')).toHaveCount(2);
         await expect(page.locator('.link-card[href*="nssc.go.kr"]')).toHaveCount(1);
+        // 규제해석 SOS 는 직접 주소로 열고, 활용 안내(키워드로 업무별 찾기)를 함께 보여 준다
+        await expect(page.locator('.link-card[href="https://rasis.kins.re.kr/?SOS1=true"]')).toHaveCount(1);
+        await expect(page.locator('#sos-howto')).toContainText('키워드를 눌러 업무별로');
     });
 
     test('/guide — 비로그인도 열린다 (공개 계층)', async ({ page }) => {
