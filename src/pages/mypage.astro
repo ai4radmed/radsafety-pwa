@@ -190,7 +190,7 @@ import HospitalAutocomplete from '../components/HospitalAutocomplete.astro';
 
     <script>
         import { userProfile } from '../store/user';
-        import { supabase } from '../lib/supabase-browser';
+        import { supabase, signOutAndClear } from '../lib/supabase-browser';
         import { deleteOwnAccount } from '../lib/delete-account';
         import { loginMethodFromToken } from '../lib/login-method';
         import { HOSPITALS } from '../data/hospitals';
@@ -400,7 +400,7 @@ import HospitalAutocomplete from '../components/HospitalAutocomplete.astro';
                     const { error } = await deleteOwnAccount(supabase);
                     if (error) throw error;
 
-                    await supabase.auth.signOut();
+                    await signOutAndClear();
                     alert('탈퇴가 완료되었습니다. 이용해 주셔서 감사합니다.');
                     window.location.href = '/';
                 } catch (err) {
