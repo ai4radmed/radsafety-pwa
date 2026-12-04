@@ -148,7 +148,7 @@ import HospitalAutocomplete from '../components/HospitalAutocomplete.astro';
     </div>
 
     <script>
-        import { supabase } from '../lib/supabase-browser';
+        import { supabase, signOutAndClear } from '../lib/supabase-browser';
         import { userProfile } from '../store/user';
 
         const form = document.getElementById('claimUsernameForm') as HTMLFormElement;
@@ -230,7 +230,7 @@ import HospitalAutocomplete from '../components/HospitalAutocomplete.astro';
         });
 
         logoutBtn?.addEventListener('click', async () => {
-            await supabase.auth.signOut();
+            await signOutAndClear();
             window.location.href = '/login';
         });
     </script>

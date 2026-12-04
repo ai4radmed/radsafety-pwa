@@ -96,3 +96,27 @@ export function forceClearSupabaseCookies() {
         // ignore
     }
 }
+
+/**
+ * 로그아웃 — 서버 응답과 상관없이 이 기기의 로그인 정보는 반드시 지운다(2026-12-04).
+ *
+ * `signOut()` 은 서버에 "모든 기기에서 로그아웃"을 요청하고, 성공해야 이 기기의 정보를 지운다.
+ * 그런데 서버 쪽 로그인이 이미 끝나 있으면(다른 기기에서 로그아웃, 비밀번호 변경 등) 서버가 403 을 주고,
+ * 그때는 이 기기의 정보가 지워지지 않았다 — 로그아웃을 눌러도 화면만 홈으로 가고 통행증이 남아
+ * 최대 1시간 동안 로그인된 것처럼 보였다(운영에서 재현). 그래서:
+ *   ① 평소대로 요청한다 ② 실패하면 이 기기만 로그아웃(scope: 'local')한다
+ *   ③ 그래도 남은 쿠키는 직접 지운다(forceClearSupabaseCookies).
+ */
+export async function signOutAndClear(): Promise<void> {
+    try {
+        const { error } = await supabase.auth.signOut();
+        if (error) await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+        try {
+            await supabase.auth.signOut({ scope: 'local' });
+        } catch {
+            // 아래에서 직접 지운다
+        }
+    }
+    forceClearSupabaseCookies();
+}
