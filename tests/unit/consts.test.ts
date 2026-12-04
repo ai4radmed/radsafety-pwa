@@ -29,7 +29,7 @@ describe('APP_VERSION', () => {
 
 describe('APP_RELEASE_DATE', () => {
     it('예상값과 일치해야 한다', () => {
-        expect(APP_RELEASE_DATE).toBe('2026-12-02');
+        expect(APP_RELEASE_DATE).toBe('2026-12-04');
     });
 });
 
