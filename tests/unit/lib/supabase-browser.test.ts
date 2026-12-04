@@ -241,4 +241,49 @@ describe('supabase-browser', () => {
             expect(localStorage.getItem('sb-signed-out')).toBe('1');
         });
     });
+    // 2026-12-04 운영 실측 — 서버 쪽 로그인이 이미 끝난 상태(403)에서는 signOut() 이 이 기기의 정보를
+    // 지우지 않아, 로그아웃을 눌러도 로그인된 것처럼 남았다. 서버 응답과 무관하게 반드시 지운다.
+    describe('signOutAndClear', () => {
+        const setup = async (signOut: ReturnType<typeof vi.fn>) => {
+            mockCreateBrowserClient.mockReturnValue({ auth: { signOut }, from: vi.fn() });
+            mockParseCookieHeader.mockReturnValue([{ name: 'sb-token', value: 'v' }]);
+            const cookieSetter = vi.fn();
+            Object.defineProperty(document, 'cookie', {
+                set: cookieSetter,
+                get: () => 'sb-token=v',
+                configurable: true,
+            });
+            localStorage.clear();
+            const mod = await import('../../../src/lib/supabase-browser');
+            return { run: mod.signOutAndClear, cookieSetter };
+        };
+
+        it('서버가 실패(403 등)를 돌려주면 이 기기만 로그아웃하고 쿠키를 직접 지운다', async () => {
+            const signOut = vi
+                .fn()
+                .mockResolvedValueOnce({ error: { status: 403 } })
+                .mockResolvedValueOnce({ error: null });
+            const { run, cookieSetter } = await setup(signOut);
+            await run();
+            expect(signOut).toHaveBeenNthCalledWith(1);
+            expect(signOut).toHaveBeenNthCalledWith(2, { scope: 'local' });
+            expect(cookieSetter).toHaveBeenCalled();
+            expect(localStorage.getItem('sb-signed-out')).toBe('1');
+        });
+
+        it('요청이 던져도(네트워크 오류) 쿠키는 지운다', async () => {
+            const signOut = vi.fn().mockRejectedValue(new Error('offline'));
+            const { run, cookieSetter } = await setup(signOut);
+            await run();
+            expect(cookieSetter).toHaveBeenCalled();
+            expect(localStorage.getItem('sb-signed-out')).toBe('1');
+        });
+
+        it('정상 로그아웃이면 한 번만 요청한다', async () => {
+            const signOut = vi.fn().mockResolvedValue({ error: null });
+            const { run } = await setup(signOut);
+            await run();
+            expect(signOut).toHaveBeenCalledTimes(1);
+        });
+    });
 });

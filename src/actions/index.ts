@@ -754,7 +754,10 @@ export const server = {
                     email,
                     password: currentPassword,
                 });
-                await probe.auth.signOut().catch(() => undefined);
+                // scope 'local' — 기본값(global)은 이 회원의 **모든 기기 로그인**을 끝낸다. 그러면 비밀번호를 바꾼
+                // 회원의 화면은 통행증이 남아 로그인된 것처럼 보이는데 서버 쪽 로그인은 끝나 있어,
+                // 로그아웃도 되지 않는 상태가 됐다(2026-12-04 운영 실측). 검증용 로그인 하나만 끝낸다.
+                await probe.auth.signOut({ scope: 'local' }).catch(() => undefined);
                 if (signInError) throw new Error('현재 비밀번호가 일치하지 않습니다.');
             }
 

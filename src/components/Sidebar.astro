@@ -7,7 +7,7 @@ const { pathname } = Astro.url;
 
 <script>
     import { userProfile, clearUser } from '../store/user';
-    import { supabase } from '../lib/supabase-browser';
+    import { supabase, signOutAndClear } from '../lib/supabase-browser';
 
     document.addEventListener('astro:page-load', () => {
         const glossaryBtn = document.getElementById('sidebarGlossaryBtn');
@@ -86,7 +86,7 @@ const { pathname } = Astro.url;
         // Logout Handler
         apiLogoutBtn?.addEventListener('click', async () => {
             if (confirm('로그아웃 하시겠습니까?')) {
-                await supabase.auth.signOut();
+                await signOutAndClear();
                 clearUser();
                 window.location.href = '/';
             }
