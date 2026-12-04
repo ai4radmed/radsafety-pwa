@@ -31,6 +31,15 @@ const { pathname } = Astro.url;
             });
         }
 
+        // 반대로 [data-guest-only] 는 로그인하지 않은 방문자에게만 보인다(홈의 법령 챗봇 안내 카드).
+        // 세션 확인이 끝나기 전에는 숨겨 둔다 — 로그인한 회원에게 잠깐 비치지 않게.
+        const guestOnlyEls = Array.from(document.querySelectorAll<HTMLElement>('[data-guest-only]'));
+        function setGuestOnly(visible: boolean) {
+            guestOnlyEls.forEach((el) => {
+                el.style.display = visible ? '' : 'none';
+            });
+        }
+
         function updateAuthUI(user: any) {
             // Before session check completes, always show logged-out state
             if (!sessionChecked) {
@@ -38,11 +47,13 @@ const { pathname } = Astro.url;
                 if (apiLogoutBtn) apiLogoutBtn.style.display = 'none';
                 if (adminNavGroup) adminNavGroup.style.display = 'none';
                 setMemberOnly(false);
+                setGuestOnly(false);
                 return;
             }
 
             if (user && user.id) {
                 setMemberOnly(true);
+                setGuestOnly(false);
                 if (apiLoginLink) apiLoginLink.style.display = 'none';
                 if (apiLogoutBtn) apiLogoutBtn.style.display = 'flex';
 
@@ -52,6 +63,7 @@ const { pathname } = Astro.url;
                 }
             } else {
                 setMemberOnly(false);
+                setGuestOnly(true);
                 if (apiLoginLink) apiLoginLink.style.display = 'flex';
                 if (apiLogoutBtn) apiLogoutBtn.style.display = 'none';
                 if (adminNavGroup) adminNavGroup.style.display = 'none';
