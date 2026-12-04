@@ -139,16 +139,6 @@ test.describe('3-4 관리자 기능 (인증 후)', () => {
         await expect(page).toHaveTitle(/알림|RadSafety/);
     });
 
-    // ── 관리자 설정 ───────────────────────────────────────────
-    test('관리자 설정 — 페이지 표시', async ({ page }) => {
-        await page.goto('/admin/settings');
-        await page.waitForLoadState('networkidle');
-        // /admin/settings는 비관리자 접근 시 / 로 리다이렉트되므로
-        // 관리자 세션이면 /admin/settings에 머물러야 함
-        expect(page.url()).toContain('/admin/settings');
-        await expect(page).toHaveTitle(/설정|RadSafety/);
-    });
-
     // ── 콘솔 에러 없음 확인 ───────────────────────────────────
     test('관리자 페이지 — 콘솔 에러 없음', async ({ page }) => {
         const errors: string[] = [];

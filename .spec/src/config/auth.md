@@ -31,3 +31,11 @@
     - 제목이 `MONTHLY_CHECK_PREFIX` 로 시작 **그리고** 발신자가 관리자 **그리고** `developerEmails` 비어 있지 않음 → `developerEmails` 반환.
     - 그 외 전부 → `ADMIN_EMAILS` 반환 (안전 기본값). 일반 사용자가 같은 접두어를 써도 관리자 전원에게 정상 전달되어 실제 의견이 묻히지 않는다.
     - `developerEmails` 는 호출자(서버)가 env 에서 파싱해 주입 — 이 모듈은 클라이언트에서도 import 되므로 서버 전용 env 를 직접 읽지 않는다.
+
+## 2026-12-04 개정 — 이메일로 관리자를 가리지 않는다
+
+- `ADMIN_EMAILS`·`getRole()`·`isAdmin()` 과 `PUBLIC_ADMIN_EMAILS` 읽기, 코드에 직접 적힌 관리자 주소를 **삭제**했다. 위 표의 해당 행은 역사 기록이다.
+- 이유: `PUBLIC_` 변수는 브라우저에 내려가는 코드에 그대로 박히고 이 저장소는 공개 저장소다. 관리자 판정은 이미 `profiles.is_admin`(DB) 단일 기준이라 이 값들은 권한에 쓰이지 않았다.
+- `resolveFeedbackRecipients(title, senderIsAdmin, developerEmails, adminEmails)` — 발신자가 관리자인지는 호출자가 DB 에서 확인해 넘긴다(이메일을 보관하지 않아 이메일로는 판단할 수 없다). 수신자 목록은 서버 전용 `ADMIN_NOTIFY_EMAILS`(`adminNotifyRecipients()`)에서 온다.
+- `/admin/settings`(이메일로 관리자를 나열하던 가짜 화면)를 삭제했다. 관리자 지정·해제는 `/admin/members` 의 버튼.
+- `getCertification()`·`SPECIAL_GUESTS`·`CERTIFICATIONS` 는 남아 있으나 실제 이메일을 보관하지 않아 항상 `none` 이다(다음 정리 대상).
