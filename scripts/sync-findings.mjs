@@ -26,7 +26,7 @@ for (const name of names) {
         const one = {
             id: c.id,
             kind: c.kind,
-            year: src.inspection_year,
+            year: c.year ?? src.inspection_year,
             title: c.title,
             text: c.text,
             basis: c.basis ?? '',
