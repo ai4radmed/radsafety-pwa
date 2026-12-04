@@ -31,6 +31,14 @@ test.describe('공개 페이지 렌더링 (비로그인)', () => {
         await expect(card).toBeHidden();
     });
 
+    test('홈페이지(/) — 비로그인에게는 법령 챗봇 안내 카드(로그인으로 연결)가 보인다', async ({ page }) => {
+        await page.goto('/');
+        const guest = page.locator('#lawbotCardGuest');
+        await expect(guest).toBeVisible();
+        await expect(guest).toHaveAttribute('href', '/login');
+        await expect(guest).toContainText('회원 전용');
+    });
+
     test('로그인 페이지(/login) — 카카오 버튼 및 아이디/비밀번호 폼 존재', async ({ page }) => {
         await page.goto('/login');
         // 카카오 로그인 버튼

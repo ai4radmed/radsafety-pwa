@@ -28,6 +28,7 @@
 - KINS 카드 다음에 `#lawbotCard` — 새 탭(`rel="noopener noreferrer"`)으로 `/api/lawbot-pass` 를 연다. 법령 챗봇은 별개 프로젝트·자체 주소다(2026-09-20 결정).
 - **(2026-12-02 변경)** 접근 코드 대신 회원 입장권: `/api/lawbot-pass` 가 로그인·가입 승인을 확인하고 입장권을 붙여 챗봇으로 보낸다(`.spec/src/pages/api/lawbot-pass.md`). 문구는 "승인 회원 하루 5건" — 횟수를 바꾸면 챗봇 환경값 `LAWBOT_ASK_PER_MEMBER` 와 이 문구를 함께 고친다.
 - `data-member-only` — 비가입자에게 숨김. 승인 대기 회원에게는 카드가 보이지만 누르면 "승인 후 이용" 안내가 나온다.
+- **(2026-12-04) 비로그인 안내 카드 `#lawbotCardGuest`** — `data-guest-only`, `/login` 으로 간다. 문구 "회원 전용 — 로그인하면 이용할 수 있습니다". 계기: 비로그인 방문자는 챗봇이 있다는 사실 자체를 알 수 없었다(Dr. Ben 실기기 확인). 세션 확인 전에는 숨겨 두고(`style="display: none"`), 확인이 끝나 비로그인이면 Sidebar `setGuestOnly(true)` 가 켠다. 로그인하면 이 카드는 사라지고 `#lawbotCard` 가 보인다.
 
 ## 최신 사건·사고 배너 (2026-09-20, K-1 후속)
 

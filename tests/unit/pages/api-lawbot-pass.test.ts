@@ -43,4 +43,11 @@ describe('/api/lawbot-pass', () => {
         expect(HOME).toMatch(/href="\/api\/lawbot-pass"\s+class="card secondary"\s+id="lawbotCard"/);
         expect(HOME).toContain('승인 회원 하루 5건');
     });
+
+    it('비로그인 안내 카드는 로그인으로 보내고 세션 확인 전에는 숨겨 둔다', () => {
+        expect(HOME).toMatch(
+            /href="\/login"\s+class="card secondary"\s+id="lawbotCardGuest"\s+data-guest-only\s+style="display: none;"/,
+        );
+        expect(HOME).toContain('로그인하면 이용할 수 있습니다');
+    });
 });
