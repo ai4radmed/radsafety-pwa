@@ -32,8 +32,6 @@ const PUBLIC_PAGES = [
     '/proposal-lookup',
 ];
 
-// /admin/settings는 비로그인 시 /login이 아닌 / (홈)으로 리다이렉트 (자체 가드 로직)
-// → 별도 테스트로 분리
 const ADMIN_PAGES = [
     '/admin/members',
     '/admin/feedback',
@@ -68,13 +66,6 @@ test.describe('인증 가드 — 비로그인 리다이렉트', () => {
             expect(page.url()).toContain('/login');
         });
     }
-
-    test('비로그인 상태에서 /admin/settings 접근 → / (홈) 리다이렉트', async ({ page }) => {
-        // /admin/settings는 자체 가드 로직으로 /login 대신 / (홈)으로 리다이렉트
-        await page.goto('/admin/settings');
-        await page.waitForURL(/\/$/, { timeout: 10000 });
-        expect(page.url()).not.toContain('/admin');
-    });
 
     for (const path of PUBLIC_PAGES) {
         test(`비로그인 상태에서 ${path} 접근 → 리다이렉트 없음 (공개 계층)`, async ({ page }) => {

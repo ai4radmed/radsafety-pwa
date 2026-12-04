@@ -1,45 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import {
-    getRole,
-    getCertification,
-    isAdmin,
-    resolveFeedbackRecipients,
-    ADMIN_EMAILS,
-    ROLES,
-    CERTIFICATIONS,
-} from '../../../src/config/auth';
-
-describe('getRole', () => {
-    it('관리자 이메일은 admin 반환', () => {
-        expect(getRole('benkorea.ai@gmail.com')).toBe('admin');
-    });
-
-    it('일반 이메일은 user 반환', () => {
-        expect(getRole('someone@example.com')).toBe('user');
-    });
-
-    it('빈 문자열은 user 반환', () => {
-        expect(getRole('')).toBe('user');
-    });
-});
-
-describe('isAdmin', () => {
-    it('관리자 이메일은 true', () => {
-        expect(isAdmin('benkorea.ai@gmail.com')).toBe(true);
-    });
-
-    it('대소문자 무시하여 판별', () => {
-        expect(isAdmin('BENKOREA.AI@GMAIL.COM')).toBe(true);
-    });
-
-    it('일반 이메일은 false', () => {
-        expect(isAdmin('user@example.com')).toBe(false);
-    });
-
-    it('빈 문자열은 false', () => {
-        expect(isAdmin('')).toBe(false);
-    });
-});
+import fs from 'fs';
+import { getCertification, resolveFeedbackRecipients, ROLES, CERTIFICATIONS } from '../../../src/config/auth';
 
 describe('getCertification', () => {
     it('@ksnm.or.kr 도메인은 ksnm 반환', () => {
@@ -63,12 +24,6 @@ describe('getCertification', () => {
     });
 });
 
-describe('ADMIN_EMAILS', () => {
-    it('기본 관리자 이메일이 포함되어 있어야 함', () => {
-        expect(ADMIN_EMAILS).toContain('benkorea.ai@gmail.com');
-    });
-});
-
 describe('ROLES', () => {
     it('ADMIN, USER 상수가 정의되어 있어야 함', () => {
         expect(ROLES.ADMIN).toBe('admin');
@@ -87,30 +42,43 @@ describe('CERTIFICATIONS', () => {
 
 describe('resolveFeedbackRecipients', () => {
     const devs = ['dev1@example.com', 'dev2@example.com'];
-    const adminSender = 'benkorea.ai@gmail.com'; // ADMIN_EMAILS 기본 포함
+    const admins = ['admin1@example.com', 'admin2@example.com'];
 
     it('[월간점검] 제목 + 관리자 발신은 개발자 목록으로만 라우팅', () => {
-        const result = resolveFeedbackRecipients('[월간점검] 의견 발송 테스트', adminSender, devs);
-        expect(result).toEqual(devs);
+        expect(resolveFeedbackRecipients('[월간점검] 의견 발송 테스트', true, devs, admins)).toEqual(devs);
     });
 
     it('[월간점검] 제목이라도 일반 사용자 발신은 관리자 전원에게', () => {
-        const result = resolveFeedbackRecipients('[월간점검] 흉내낸 제목', 'user@example.com', devs);
-        expect(result).toEqual(ADMIN_EMAILS);
+        expect(resolveFeedbackRecipients('[월간점검] 흉내낸 제목', false, devs, admins)).toEqual(admins);
     });
 
     it('일반 제목은 관리자 발신이어도 관리자 전원에게', () => {
-        const result = resolveFeedbackRecipients('로그인 오류 문의', adminSender, devs);
-        expect(result).toEqual(ADMIN_EMAILS);
+        expect(resolveFeedbackRecipients('로그인 오류 문의', true, devs, admins)).toEqual(admins);
     });
 
     it('개발자 목록이 비어 있으면 관리자 전원(안전 기본값)', () => {
-        const result = resolveFeedbackRecipients('[월간점검] 테스트', adminSender, []);
-        expect(result).toEqual(ADMIN_EMAILS);
+        expect(resolveFeedbackRecipients('[월간점검] 테스트', true, [], admins)).toEqual(admins);
     });
 
     it('접두어는 제목 시작 위치만 인정', () => {
-        const result = resolveFeedbackRecipients('의견 [월간점검] 아님', adminSender, devs);
-        expect(result).toEqual(ADMIN_EMAILS);
+        expect(resolveFeedbackRecipients('의견 [월간점검] 아님', true, devs, admins)).toEqual(admins);
+    });
+});
+
+// 2026-12-04 — 관리자 이메일이 브라우저에 내려가는 코드나 공개 저장소에 들어가지 않게 한다.
+describe('관리자 이메일 비노출', () => {
+    const src = fs.readFileSync('src/config/auth.ts', 'utf-8');
+
+    it('클라이언트가 가져다 쓰는 설정 파일은 PUBLIC_ADMIN_EMAILS 를 읽지 않는다', () => {
+        expect(src).not.toMatch(/import\.meta\.env\.PUBLIC_ADMIN_EMAILS/);
+    });
+
+    it('코드에 실제 메일 주소를 직접 적지 않는다(기관 예시 주소만 허용)', () => {
+        const found = src.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) ?? [];
+        expect(found.filter((e) => !/@(kins\.re\.kr|ksnm\.or\.kr|ksnmt\.or\.kr)$/.test(e))).toEqual([]);
+    });
+
+    it('이메일로 관리자를 나열하던 가짜 설정 화면은 없다', () => {
+        expect(fs.existsSync('src/pages/admin/settings.astro')).toBe(false);
     });
 });

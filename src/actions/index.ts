@@ -8,7 +8,7 @@ import { sendPushToUsers } from '../lib/push';
 import { createNotification, createBulkNotifications } from '../lib/notification-helper';
 import { customHospitalId, findStaticHospitalByName, getHospitalName, isKnownHospitalId } from '../lib/hospitals';
 import { sendTelegramMessage } from '../lib/telegram';
-import { sendAdminNotice } from '../lib/admin-notify';
+import { adminNotifyRecipients, sendAdminNotice } from '../lib/admin-notify';
 import { proposalActions } from './proposals';
 import { requireUser, requireAdmin } from './auth';
 import { recordUsage } from '../lib/usage/record';
@@ -336,10 +336,23 @@ export const server = {
                     throw new Error('의견 저장에 실패했습니다.');
                 }
 
+                // 발신자가 관리자인지 — 월간 점검의 시험 의견을 개발자에게만 보내기 위한 판정(DB 기준)
+                const { data: senderProfile } = await supabaseAdmin
+                    .from('profiles')
+                    .select('is_admin')
+                    .eq('id', userId)
+                    .maybeSingle();
+                const senderIsAdmin = senderProfile?.is_admin === true;
+
                 // Send email notification to admins
                 try {
                     await sendFeedbackEmail({
-                        adminEmails: resolveFeedbackRecipients(input.title, input.userEmail, DEVELOPER_EMAILS),
+                        adminEmails: resolveFeedbackRecipients(
+                            input.title,
+                            senderIsAdmin,
+                            DEVELOPER_EMAILS,
+                            adminNotifyRecipients(),
+                        ),
                         userName: input.userName,
                         userEmail: input.userEmail,
                         title: input.title,
