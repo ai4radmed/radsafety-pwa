@@ -6,6 +6,20 @@ if (typeof item.render === 'function') {
     Content = rendered.Content;
 }
 import Icon from './Icon.astro';
+import kinsFindings from '../data/kins-findings.json';
+// 이 항목에서 최근 정기검사에 지적·권고된 사례(KINS 방사선안전공지 원문). 사본은 npm run sync-findings 로 만든다.
+type KinsCase = {
+    id: string;
+    kind: string;
+    year: number;
+    title: string;
+    text: string;
+    basis: string;
+    lesson: string;
+    source: string;
+    published: string;
+};
+const findings: KinsCase[] = (kinsFindings.items as Record<string, KinsCase[]>)[item.slug ?? item.id] ?? [];
 // import { resources } from "../data/resources"; // Removed static import
 ---
 
@@ -69,6 +83,33 @@ import Icon from './Icon.astro';
                 )
             }
             {
+                findings.length > 0 && (
+                    <div class="kins-findings">
+                        <p class="kins-findings-title">최근 정기검사 지적·권고 사례</p>
+                        {findings.map((c) => (
+                            <div class="kins-finding">
+                                <p>
+                                    <span class="kins-finding-tag">
+                                        {c.year}년도 {c.kind}
+                                    </span>
+                                    <strong>{c.title}</strong>
+                                </p>
+                                <p>{c.text}</p>
+                                {c.lesson && (
+                                    <p>
+                                        <strong>교훈</strong> {c.lesson}
+                                    </p>
+                                )}
+                                {c.basis && <p class="kins-finding-small">관련근거: {c.basis}</p>}
+                                <p class="kins-finding-small">
+                                    출처: KINS {c.source}({c.published}) · 다른 기관의 검사 결과입니다.
+                                </p>
+                            </div>
+                        ))}
+                    </div>
+                )
+            }
+            {
                 item.data.resourceId && (
                     <div class="resource-link-wrapper" style="margin-top: 1rem;">
                         <button
@@ -90,6 +131,39 @@ import Icon from './Icon.astro';
 </div>
 
 <style>
+    .kins-findings {
+        margin-top: 1rem;
+        padding: 0.75rem 1rem;
+        border: 1px dashed var(--border-color);
+        border-radius: 8px;
+        font-size: 0.9rem;
+        line-height: 1.5;
+    }
+    .kins-findings p {
+        margin: 0.25rem 0;
+    }
+    .kins-findings-title {
+        font-weight: 700;
+    }
+    .kins-finding {
+        border-top: 1px solid var(--border-color);
+        margin-top: 0.6rem;
+        padding-top: 0.5rem;
+    }
+    .kins-finding-tag {
+        display: inline-block;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #92400e;
+        background: #fef3c7;
+        border-radius: 4px;
+        padding: 1px 6px;
+        margin-right: 0.3rem;
+    }
+    .kins-finding-small {
+        color: var(--text-muted);
+        font-size: 0.82rem;
+    }
     .checklist-item {
         border: 1px solid var(--border-color);
         margin-bottom: 0.5rem;
