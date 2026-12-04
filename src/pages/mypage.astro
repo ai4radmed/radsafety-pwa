@@ -192,6 +192,7 @@ import HospitalAutocomplete from '../components/HospitalAutocomplete.astro';
         import { userProfile } from '../store/user';
         import { supabase } from '../lib/supabase-browser';
         import { deleteOwnAccount } from '../lib/delete-account';
+        import { loginMethodFromToken } from '../lib/login-method';
         import { HOSPITALS } from '../data/hospitals';
 
         const KAKAO_BADGE = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.48 2 10.76c0 2.76 1.87 5.2 4.76 6.55-.21.78-.77 2.82-.88 3.23-.14.53.19.52.4.34.17-.14 2.65-1.8 3.71-2.53.64.09 1.31.14 2.01.14 5.52 0 10-3.48 10-7.76S17.52 3 12 3z"/></svg> <span>카카오 로그인 중</span>`;
@@ -233,7 +234,10 @@ import HospitalAutocomplete from '../components/HospitalAutocomplete.astro';
                 // --- 카드 1 ---
                 const loginBadge = document.getElementById('loginBadge');
                 if (loginBadge) {
-                    const kakao = currentUser.provider === 'kakao';
+                    // 이번 로그인에 쓴 수단으로 표시한다(provider 는 계정을 처음 만든 수단이라 두 수단이
+                    // 연결된 계정에서 틀린다). 토큰을 못 읽으면 종전 기준.
+                    const method = loginMethodFromToken((await supabase.auth.getSession()).data.session?.access_token);
+                    const kakao = method ? method === 'kakao' : currentUser.provider === 'kakao';
                     loginBadge.classList.toggle('kakao-badge', kakao);
                     loginBadge.classList.toggle('email-badge', !kakao);
                     loginBadge.innerHTML = kakao ? KAKAO_BADGE : ID_BADGE;
