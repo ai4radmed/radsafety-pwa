@@ -3,6 +3,8 @@
  * 명세: .spec/src/lib/last-route.md
  */
 
+import { isPublicPath } from './public-paths';
+
 const KEY = 'last_route';
 const CHECKED_KEY = 'last_route_checked';
 
@@ -45,9 +47,10 @@ export function getLastRoute(): { path: string } | null {
 
 /**
  * 홈(/)에서만 호출. 이 탭에서 아직 복원 안 했고 저장된 경로가 있으면 해당 경로로 replace.
+ * @param loggedIn 로그인 여부. false 이고 저장된 경로가 회원 전용이면 복원하지 않는다(홈에 머문다).
  * @returns 복원 수행 여부(리다이렉트 발생 시 true)
  */
-export function restoreLastRouteIfNeeded(): boolean {
+export function restoreLastRouteIfNeeded(loggedIn = true): boolean {
     if (typeof window === 'undefined') return false;
     if (window.location.pathname !== '/') return false;
     try {
@@ -55,6 +58,9 @@ export function restoreLastRouteIfNeeded(): boolean {
         const last = getLastRoute();
         if (!last || last.path === '/') return false;
         sessionStorage.setItem(CHECKED_KEY, 'true');
+        // 로그인이 풀린 채 회원 전용 화면을 되살리면 앱을 열자마자 "회원 전용입니다" 벽이 뜬다(2026-12-04 실기기 확인).
+        // 이때는 홈에 둔다. 저장된 경로는 지우지 않는다 — 로그인하면 로그인 화면이 그리로 보낸다.
+        if (!loggedIn && !isPublicPath(last.path.split('?')[0])) return false;
         window.location.replace(last.path);
         return true;
     } catch {

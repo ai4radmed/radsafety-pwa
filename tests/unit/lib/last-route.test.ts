@@ -114,5 +114,27 @@ describe('last-route', () => {
             expect(restoreLastRouteIfNeeded()).toBe(true);
             expect(replaceMock).toHaveBeenCalledWith('/mypage');
         });
+
+        it('비로그인이고 저장된 경로가 회원 전용이면 복원하지 않는다(로그인 벽 방지) — 저장값은 남긴다', () => {
+            (window as any).location = { pathname: '/', search: '', replace: replaceMock };
+            storage['last_route'] = JSON.stringify({ path: '/notifications?tab=all' });
+            expect(restoreLastRouteIfNeeded(false)).toBe(false);
+            expect(replaceMock).not.toHaveBeenCalled();
+            expect(getLastRoute()).toEqual({ path: '/notifications?tab=all' });
+        });
+
+        it('비로그인이어도 공개 경로(/inspection-prep)는 복원한다', () => {
+            (window as any).location = { pathname: '/', search: '', replace: replaceMock };
+            storage['last_route'] = JSON.stringify({ path: '/inspection-prep' });
+            expect(restoreLastRouteIfNeeded(false)).toBe(true);
+            expect(replaceMock).toHaveBeenCalledWith('/inspection-prep');
+        });
+
+        it('로그인 상태면 회원 전용 경로도 복원한다', () => {
+            (window as any).location = { pathname: '/', search: '', replace: replaceMock };
+            storage['last_route'] = JSON.stringify({ path: '/notifications' });
+            expect(restoreLastRouteIfNeeded(true)).toBe(true);
+            expect(replaceMock).toHaveBeenCalledWith('/notifications');
+        });
     });
 });
