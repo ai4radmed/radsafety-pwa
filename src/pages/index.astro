@@ -247,8 +247,15 @@ import Icon from '../components/Icon.astro';
         import { userProfile } from '../store/user';
         // astro:page-load는 직접 접속과 View Transitions 재방문 모두에서 발생하므로
         // readyState 체크 없이 단일 이벤트로 처리 (codebase_guide.md 3-4 참조)
-        document.addEventListener('astro:page-load', () => {
-            if (restoreLastRouteIfNeeded()) return; // 리다이렉트 발생
+        document.addEventListener('astro:page-load', async () => {
+            // 로그인이 풀려 있으면 회원 전용 화면은 되살리지 않는다(앱을 열자마자 로그인 벽이 뜨지 않게)
+            let loggedIn = false;
+            try {
+                loggedIn = !!(await supabase.auth.getSession()).data.session;
+            } catch {
+                // 세션을 못 읽으면 비로그인으로 본다 — 홈은 항상 열려야 한다
+            }
+            if (restoreLastRouteIfNeeded(loggedIn)) return; // 리다이렉트 발생
             loadLatestBulletin();
         });
 
