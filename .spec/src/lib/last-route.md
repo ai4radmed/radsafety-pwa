@@ -7,7 +7,7 @@
 ## Public API
 
 - **saveLastRoute()**: 현재 `location.pathname + search`를 저장 대상이면 `localStorage['last_route']`에 JSON 저장. (제외 경로면 저장하지 않음)
-- **restoreLastRouteIfNeeded()**: 현재 경로가 `/`이고, 이 탭에서 아직 복원 시도를 하지 않았으며, 저장된 경로가 있고 `/`가 아니면 해당 경로로 `window.location.replace()` 후 `true` 반환. 그 외 `false`.
+- **restoreLastRouteIfNeeded(loggedIn = true)**: 현재 경로가 `/`이고, 이 탭에서 아직 복원 시도를 하지 않았으며, 저장된 경로가 있고 `/`가 아니면 해당 경로로 `window.location.replace()` 후 `true` 반환. 그 외 `false`.
 
 ## 저장 제외 경로
 
@@ -28,7 +28,8 @@
 1. **복원 시점**: 홈(`/`) 페이지에서 `astro:page-load` 시 한 번만 검사.
 2. **탭당 1회**: `sessionStorage['last_route_checked']`가 있으면 복원하지 않음(사용자가 홈을 눌러서 온 경우에도 그대로 홈 표시).
 3. **저장된 경로가 `/`이면** 복원하지 않음.
-4. **유효기간**: 없음. 저장된 경로가 있으면 기간과 관계없이 복원 대상으로 간주.
+4. **비로그인 + 회원 전용 경로는 복원하지 않는다** (2026-12-04 실기기 확인): `restoreLastRouteIfNeeded(loggedIn)` 에 `false` 가 오고 저장된 경로가 `isPublicPath` 가 아니면 홈에 머문다. 로그인이 풀린 회원이 앱을 열자마자 "이 메뉴는 회원 전용입니다" 로그인 벽을 보던 문제 — 가입 없이 볼 수 있는 화면이 있다는 것을 모르고 닫게 된다. 저장된 경로는 지우지 않는다(로그인하면 `goToLastRoute()` 가 그리로 보낸다). 공개 경로(수검준비·자료실 등)는 비로그인이어도 그대로 복원한다. 인자를 생략하면 `true`(종전 동작).
+5. **유효기간**: 없음. 저장된 경로가 있으면 기간과 관계없이 복원 대상으로 간주.
 
 ## 저장 형식
 
@@ -37,7 +38,7 @@
 ## 호출처
 
 - **저장**: `auth-handler.ts`의 `astro:page-load` 리스너 맨 앞에서 `saveLastRoute()` 호출.
-- **복원**: `src/pages/index.astro`의 `astro:page-load`에서 `restoreLastRouteIfNeeded()` 호출. `true`면 리다이렉트 발생.
+- **복원**: `src/pages/index.astro`의 `astro:page-load`에서 세션을 읽은 뒤 `restoreLastRouteIfNeeded(loggedIn)` 호출. `true`면 리다이렉트 발생.
 
 ## 핵심 규칙
 
