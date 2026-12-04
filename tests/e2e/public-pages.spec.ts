@@ -39,6 +39,14 @@ test.describe('공개 페이지 렌더링 (비로그인)', () => {
         await expect(guest).toContainText('회원 전용');
     });
 
+    test('로그인 페이지(/login) — 예전 이메일 인증번호 회원에게 재가입 안내가 보인다', async ({ page }) => {
+        await page.goto('/login');
+        const notice = page.locator('#rejoinNotice');
+        await expect(notice).toBeVisible();
+        await expect(notice).toContainText('아이디 만들기');
+        await expect(notice).toContainText('카카오');
+    });
+
     test('로그인 페이지(/login) — 카카오 버튼 및 아이디/비밀번호 폼 존재', async ({ page }) => {
         await page.goto('/login');
         // 카카오 로그인 버튼
