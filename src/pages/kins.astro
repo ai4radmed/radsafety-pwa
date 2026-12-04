@@ -5,6 +5,7 @@ import { countActiveItems } from '../lib/watch/supabase-store';
 
 // KINS 공식 자원 링크 모음. 명세: .spec/src/pages/kins.md
 // KINS 연계 트랙 K-2 (documents/privacy_redesign_plan.md, 2026-07-02 박병현 실장 면담 권고 1·2번 + 4번).
+// 해석 주체 = 원자력안전위원회(RASIS 사용자 길라잡이 2020.11 12쪽 "원자력안전위원회 유권해석 사례 공유").
 // 규제해석 SOS 는 RASIS 가 기관 홈페이지 연결용으로 둔 주소(?SOS1=true)로 바로 연다(2026-12-03 확인).
 // 이용자지원간행물은 JS 메뉴라 직접 주소가 없어 메인으로 연결하고 경로를 안내한다.
 const sosCount = await countActiveItems('kins-sos');
@@ -19,7 +20,7 @@ const links = [
     {
         title: '방사선규제해석 SOS',
         org: 'KINS · RASIS',
-        desc: '방사선 규제(허가·신고·사용·이동사용 등)에 대한 유권해석 사례와 키워드 검색. 규정 해석이 애매할 때 먼저 찾아보는 창구.',
+        desc: '원자력안전법에 대한 원자력안전위원회 유권해석 사례. 규정 해석이 애매할 때 먼저 찾아보는 창구.',
         url: 'https://rasis.kins.re.kr/?SOS1=true',
         path: '',
         icon: 'search' as const,
@@ -83,7 +84,7 @@ const links = [
         <section class="howto" id="sos-howto">
             <h2>방사선규제해석 SOS 활용 안내</h2>
             <p>
-                현장에서 올라온 질의에 대해 KINS(한국원자력안전기술원)가 답한 규제 해석 모음입니다.
+                원자력안전법에 대한 원자력안전위원회의 유권해석 사례를 KINS(한국원자력안전기술원)가 공개한 것입니다.
                 {sosCount !== null && <span class="sos-count"> 현재 {sosCount}건이 공개되어 있습니다.</span>}
             </p>
 
