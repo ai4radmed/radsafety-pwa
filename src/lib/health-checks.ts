@@ -84,7 +84,7 @@ export async function checkAppHost(): Promise<CheckResult[]> {
 // ── ② 설정 (Config) ──────────────────────────────────────────────────
 // 필수 env 존재·형식. 값은 노출하지 않고 누락된 키 이름만 detail 에.
 const REQUIRED_ENV = ['PUBLIC_SUPABASE_URL', 'PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'];
-const OPTIONAL_ENV = ['RESEND_API_KEY', 'PUBLIC_VAPID_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_EMAIL', 'PUBLIC_ADMIN_EMAILS'];
+const OPTIONAL_ENV = ['RESEND_API_KEY', 'PUBLIC_VAPID_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_EMAIL', 'ADMIN_NOTIFY_EMAILS'];
 
 function envPresent(name: string): boolean {
     const v = import.meta.env[name];

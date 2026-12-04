@@ -50,7 +50,7 @@ function stubValidEnv() {
     vi.stubEnv('PUBLIC_VAPID_KEY', 'B'.repeat(87));
     vi.stubEnv('VAPID_PRIVATE_KEY', 'p'.repeat(43));
     vi.stubEnv('VAPID_EMAIL', 'mailto:noreply@radsafety.kr');
-    vi.stubEnv('PUBLIC_ADMIN_EMAILS', 'admin@radsafety.kr');
+    vi.stubEnv('ADMIN_NOTIFY_EMAILS', 'admin@radsafety.kr');
 }
 
 import {
