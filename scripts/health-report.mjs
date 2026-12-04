@@ -17,12 +17,30 @@
  *   감시자가 감시 대상에 의존하면, 대상이 죽을 때 보고 자체가 침묵한다.
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const MAX_LISTED_FAILURES = 10;
 
 // 항목 줄 표기 방식. 저장소 변수 HEALTH_REPORT_STYLE 로 코드 변경 없이 바꾼다.
 const STYLES = new Set(['plain', 'both', 'tech']);
+
+// ── 묶음 보고(compact) ────────────────────────────────────────────────────────
+//
+// 프로젝트가 늘면서 항목을 전부 나열한 보고는 읽히지 않게 됐다(2026-12-02 Dr. Ben). compact 는
+// **프로젝트당 한 줄**만 보내고, 이상이 있는 프로젝트만 맨 위로 올려 무엇이 문제인지 풀어 쓴다 —
+// 정상인 날과 이상인 날의 모양이 달라야 "8/9"를 지나치지 않는다.
+//   · 보고 없음: 기대한 프로젝트의 항목이 하나도 없으면 [x] (점검이 중간에 죽은 것).
+//   · 항목 수 변동: 어제와 총 항목 수가 다르면 [!] (점검이 조용히 빠져 "8/8 정상"이 되는 것을 막는다).
+// 프로젝트를 추가하려면 여기 한 줄 + check-production.mjs 의 section key.
+const PROJECTS = [
+    {
+        name: 'RadSafety 앱',
+        keys: ['https', 'www', 'cert', 'public', 'speed', 'protected', 'auth', 'api', 'doctor'],
+        smoke: true,
+    },
+    { name: '법령 챗봇', keys: ['lawbot'] },
+    { name: '법령 수집', keys: ['laws'] },
+];
 
 // 상태 표식 — 이모지 없이 한 글자로. 항목 줄의 **맨 끝**에 붙어 눈이 한 열만 훑으면 되게 한다.
 const MARK = { ok: '[o]', warn: '[!]', fail: '[x]' };
@@ -37,6 +55,8 @@ const REPORT_GROUPS = [
     { title: '로그인 처리 경로', keys: ['auth'] },
     { title: 'API 응답', keys: ['api'] },
     { title: '내부 자가진단(설정·DB·메일·푸시)', keys: ['doctor'] },
+    { title: '법령 챗봇 자료 수집', keys: ['laws'] },
+    { title: '법령 챗봇', keys: ['lawbot'] },
 ];
 
 // ── 항목 라벨 쉬운 말 사전 ────────────────────────────────────────────────────
@@ -59,6 +79,16 @@ const PLAIN_EXACT = {
     '비밀값 미노출': '비밀번호·키 미노출',
     'ts 신선 (요청 시각 근처)': '점검 응답 신선도(낡은 캐시 아님)',
     '홈·로그인 화면 렌더링(JS 오류 감지)': '실제 브라우저로 연 홈·로그인 화면',
+    '법령 수집 실행 표지 조회': '법령 수집 기록 확인',
+    '챗봇 자가진단 (/api/health)': '챗봇 설정·DB·AI 연결',
+    '챗봇 접근 코드 화면 (/enter)': '챗봇 접근 코드 화면 열림',
+    '챗봇 코드 없는 질문 차단': '접근 코드 없는 질문 차단',
+    '챗봇 개정 예정 화면 (/upcoming)': '개정 예정 화면 열림',
+    '챗봇 개정 예정 목록 (/api/upcoming.json)': '개정 예정 목록 조회',
+    '챗봇 개정 예정 목록 0건': '개정 예정 목록 비어 있음',
+    '챗봇 실제 질문 1건': '실제 질문에 답하기',
+    '챗봇 실제 질문 — 하루 한도에 막힘': '실제 질문 — 하루 한도에 막힘',
+    '법령 수집 항목 전부 성공': '법령 수집 세부 항목',
 };
 
 // Doctor 자가진단 항목은 `[층번호] 키` 형태 — 키로만 옮긴다.
@@ -87,6 +117,11 @@ const PLAIN_RULES = [
     [/^\/auth\/confirm\s+→/, () => '이메일 인증 링크 처리 경로'],
     [/^\/auth\/callback\s+→/, () => '로그인 후 앱으로 복귀하는 경로'],
     [/^\/api\/archives/, () => '자료실 조회 기능'],
+    [/^법령 수집 실행 — (\d+)시간 전$/, (m) => `법령 매일 수집 (${m[1]}시간 전 실행)`],
+    [/^법령 수집 멈춤 — 마지막 실행 (\d+)시간 전$/, (m) => `법령 매일 수집 멈춤 (마지막 ${m[1]}시간 전)`],
+    [/^법령 수집 일부 실패 (\d+)건$/, (m) => `법령 수집 중 일부 실패 (${m[1]}건)`],
+    [/^챗봇 개정 예정 목록 (\d+)건$/, (m) => `개정 예정 목록 (${m[1]}건)`],
+    [/^챗봇 실제 질문 응답 ([\d.]+)초$/, (m) => `실제 질문에 답하기 (${m[1]}초)`],
 ];
 
 /** 기술 라벨 → 쉬운 말. 사전·규칙에 없으면 null(원문을 쓰라는 뜻). */
@@ -209,12 +244,82 @@ function itemLine(it, style = 'plain') {
 }
 
 /**
+ * 요약 → 프로젝트별 집계. compact 문안과 "어제 항목 수" 기록(projectTotals)이 함께 쓴다.
+ * 매핑에 없는 영역은 조용히 사라지지 않게 그 영역 이름의 프로젝트로 덧붙인다.
+ */
+function buildProjects(summary, smoke) {
+    const sections = summary.sections || [];
+    const byKey = Object.fromEntries(sections.map((s) => [s.key, s]));
+    const known = new Set(PROJECTS.flatMap((p) => p.keys));
+    const defs = [
+        ...PROJECTS,
+        ...sections.filter((s) => !known.has(s.key)).map((s) => ({ name: s.name, keys: [s.key] })),
+    ];
+    return defs.map((p) => {
+        const items = p.keys.filter((k) => byKey[k]).flatMap((k) => itemsOf(byKey[k]));
+        if (p.smoke && (smoke === 'success' || smoke === 'failure')) {
+            items.push({
+                status: smoke === 'success' ? 'ok' : 'fail',
+                label: '홈·로그인 화면 렌더링(JS 오류 감지)',
+                detail: smoke === 'success' ? '' : 'Playwright 실패, 실행 로그 참조',
+            });
+        }
+        return { name: p.name, items, total: items.length, okCount: items.filter((i) => i.status === 'ok').length };
+    });
+}
+
+/** 프로젝트별 총 항목 수 — 다음 날 "항목 수 변동" 비교용으로 저장한다. */
+export function projectTotals(summary, smoke) {
+    if (!summary) return {};
+    return Object.fromEntries(buildProjects(summary, smoke).map((p) => [p.name, p.total]));
+}
+
+function formatCompact(summary, opts) {
+    const prev = opts.prev || {};
+    const projects = buildProjects(summary, opts.smoke).map((p) => {
+        const problems = p.items.filter((i) => i.status !== 'ok');
+        const missing = p.total === 0;
+        const before = prev[p.name];
+        const drift = !missing && typeof before === 'number' && before !== p.total;
+        const status =
+            missing || problems.some((i) => i.status === 'fail') ? 'fail' : problems.length || drift ? 'warn' : 'ok';
+        return { ...p, problems, missing, drift, before, status };
+    });
+    const bad = projects.filter((p) => p.status !== 'ok');
+    const lines = [];
+    lines.push(
+        bad.length
+            ? `아침 점검 — 이상 ${bad.length}곳 (${projects.length - bad.length}/${projects.length}곳 정상)`
+            : `아침 점검 — 모두 정상 (${projects.length}/${projects.length}곳)`,
+    );
+    lines.push(formatKst(summary.checkedAt));
+
+    const head = (p) =>
+        p.missing ? `${p.name} 보고 없음 ${MARK.fail}` : `${p.name} ${p.okCount}/${p.total} ${MARK[p.status]}`;
+    // 이상이 있는 곳을 먼저, 무엇이 문제인지 풀어서.
+    for (const p of bad) {
+        lines.push('', head(p));
+        if (p.missing) lines.push('  · 점검 결과가 없습니다(점검이 중간에 멈췄을 수 있음)');
+        for (const it of p.problems.slice(0, MAX_LISTED_FAILURES)) {
+            const tail = it.detail ? ` — ${it.detail}` : '';
+            lines.push(`  · ${plainLabel(it.label) || it.label}${tail} ${MARK[it.status] || MARK.fail}`);
+        }
+        if (p.drift) lines.push(`  · 점검 항목 수가 어제 ${p.before}개에서 ${p.total}개로 바뀜 ${MARK.warn}`);
+    }
+    const good = projects.filter((p) => p.status === 'ok');
+    if (good.length) lines.push('', ...good.map(head));
+    if (opts.runUrl && bad.length) lines.push('', `실행 로그: ${opts.runUrl}`);
+    return lines.join('\n');
+}
+
+/**
  * 요약 JSON → 텔레그램 보고 문안(평문).
  * 순수 함수 — 네트워크·시간·환경에 의존하지 않는다(테스트 대상).
  *
  * @param {object|null} summary  check-production.mjs 의 요약. null 이면 점검 실행 자체가 실패한 것.
- * @param {{ runUrl?: string, smoke?: 'success' | 'failure', style?: string }} [opts]
- *   opts.style — 항목 표기 방식 'plain'(기본) | 'both' | 'tech'. 알 수 없는 값은 'plain'.
+ * @param {{ runUrl?: string, smoke?: 'success' | 'failure', style?: string, prev?: Record<string, number> }} [opts]
+ *   opts.prev  — 어제의 프로젝트별 총 항목 수(compact 의 '항목 수 변동' 비교용). 없으면 비교하지 않는다.
+ *   opts.style — 항목 표기 방식 'plain'(기본) | 'both' | 'tech' | 'compact'(프로젝트당 한 줄). 알 수 없는 값은 'plain'.
  *   opts.smoke — 브라우저 스모크(Playwright) 결과. HTTP 점검과 별도 스텝이므로 요약 JSON 밖에서 주입된다.
  *   undefined 는 "스모크를 돌리지 않았다"(구버전 워크플로·로컬 실행)로, 문안에 언급하지 않는다.
  */
@@ -234,6 +339,8 @@ export function formatReport(summary, opts = {}) {
     // deep/shallow 는 개발자 용어 — 받는 사람 눈높이로 풀어 쓴다.
     const modeLabel = summary.deep ? '전체 점검' : '기본 점검';
     const meta = [when, summary.version ? `v${summary.version}` : null, modeLabel].filter(Boolean).join(' · ');
+
+    if (opts.style === 'compact' && (summary.sections || []).length) return formatCompact(summary, opts);
 
     const { groups, total, okCount, problems } = buildGroups(summary, opts.smoke);
 
@@ -361,6 +468,23 @@ async function main() {
         summary = null; // 요약 없음 → formatReport 가 "점검 실행 자체 실패"로 보고한다.
     }
 
+    // 어제의 프로젝트별 항목 수(HEALTH_PREV, 워크플로가 캐시로 넘긴다). 없으면 비교하지 않는다.
+    const prevPath = process.env.HEALTH_PREV;
+    let prev = {};
+    try {
+        if (prevPath) prev = JSON.parse(readFileSync(prevPath, 'utf8'));
+    } catch {
+        prev = {};
+    }
+    // 오늘의 항목 수를 내일 비교용으로 남긴다(발송 여부와 무관). 요약이 없으면 어제 것을 그대로 둔다.
+    if (prevPath && summary) {
+        try {
+            writeFileSync(prevPath, JSON.stringify(projectTotals(summary, smoke)));
+        } catch (err) {
+            console.error(`항목 수 기록 실패: ${err.message}`);
+        }
+    }
+
     if (!shouldSend(summary, mode, smoke)) {
         console.log(`보고 생략 (HEALTH_REPORT=${mode}, ok=${summary?.ok})`);
         return;
@@ -370,6 +494,7 @@ async function main() {
         runUrl: process.env.GITHUB_RUN_URL,
         smoke,
         style: (process.env.HEALTH_REPORT_STYLE || '').toLowerCase(),
+        prev,
     });
     console.log(text);
 

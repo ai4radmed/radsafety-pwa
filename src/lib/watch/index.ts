@@ -5,11 +5,22 @@
 
 import { kinsSosSource } from './sources/kins-sos';
 import { kinsPubSource } from './sources/kins-pub';
+import { kinsNoticeSource } from './sources/kins-notice';
 import { nsscPressSource } from './sources/nssc-press';
 import { nsicAccidentSource } from './sources/nsic-accidents';
+import { lawsUpcomingSource, lawsAmendedSource, lawsPrenoticeSource } from './sources/laws';
 import type { WatchSource } from './types';
 
-export const WATCH_SOURCES: WatchSource[] = [kinsSosSource, kinsPubSource, nsscPressSource, nsicAccidentSource];
+export const WATCH_SOURCES: WatchSource[] = [
+    kinsSosSource,
+    kinsPubSource,
+    kinsNoticeSource,
+    nsscPressSource,
+    nsicAccidentSource,
+    lawsUpcomingSource,
+    lawsAmendedSource,
+    lawsPrenoticeSource,
+];
 
 export { runSource, computeDiff, isSuspiciousDrop, MISSING_THRESHOLD, FAILURE_ALERT_THRESHOLD } from './engine';
 export { notifyWatchResults, buildMemberNotification, buildAdminSummary, getWatchReportMode } from './notify';

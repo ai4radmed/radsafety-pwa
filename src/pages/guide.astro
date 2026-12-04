@@ -98,14 +98,47 @@ import Icon from '../components/Icon.astro';
             <h2>7. KINS 공식 자원</h2>
             <p>
                 홈의 <strong>KINS 공식 자원</strong> 카드(또는 <a href="/kins">/kins</a>)에서 한국원자력안전기술원의
-                <strong>방사선규제해석 SOS</strong>, <strong>이용자지원간행물</strong>과 원자력안전위원회
+                <strong>방사선규제해석 SOS</strong>, <strong>이용자지원간행물</strong>, <strong>공지사항</strong>과
+                원자력안전위원회
                 <strong>보도자료</strong>로 바로 갈 수 있습니다. 로그인 없이 이용 가능하며 각 기관 사이트가 새 탭에서
                 열립니다. 이 자원들에 새 글이 올라오면 회원에게 알림으로 알려드립니다.
             </p>
         </section>
 
         <section class="guide-section">
-            <h2>8. 제도개선 제안 <span class="member-only">회원 전용</span></h2>
+            <h2>8. 법령 챗봇 · 개정 예정 법령 <span class="member-only">회원 전용</span></h2>
+            <p>
+                홈의 <strong>법령 챗봇</strong> 카드를 누르면 새 탭에서 열립니다. 원자력안전법령과 고시에 대해 질문하면 근거
+                조문과 함께 답합니다. <strong>가입이 승인된 회원</strong>이 이용할 수 있고, 따로 로그인하거나 코드를
+                입력할 필요가 없습니다.
+            </p>
+            <ul class="feature-list" style="margin-top: 0.5rem;">
+                <li>
+                    <strong>질문은 하루 5건</strong>까지 할 수 있습니다(매일 자정에 다시 시작). 현재 비용 지원 없이 앱을
+                    운영하고 있어 횟수를 제한하고 있습니다. 양해 부탁드립니다.
+                </li>
+                <li>
+                    답변은 <strong>참고용</strong>입니다. 생성형 AI가 정리한 것이라 오류가 있을 수 있으니, 중요한 판단은
+                    함께 표시되는 근거 조문 원문으로 확인해 주십시오.
+                </li>
+                <li>질문에 환자 정보나 개인정보는 적지 마십시오.</li>
+                <li>
+                    챗봇 위쪽의 <strong>개정 예정</strong>에서는 공포되어 시행을 앞둔 법령의 바뀌는 조문을 현행과 나란히
+                    볼 수 있고, 입법예고·행정예고 중인 안도 함께 볼 수 있습니다. 이 화면은 질문 횟수와 무관합니다.
+                </li>
+                <li>
+                    <strong>최근 개정</strong>에서는 최근 1년 동안 시행된 개정을 조문별로 바뀌기 전과 지금을 나란히 볼
+                    수 있습니다. 답의 근거 조문이 최근에 바뀐 경우에는 답 아래에 개정일과 함께 표시됩니다.
+                </li>
+                <li>
+                    핵의학·방사성동위원소와 관련된 개정이 새로 공포되거나 예고될 때, 그리고 실제로 시행될 때
+                    <strong>알림</strong>으로 알려드립니다.
+                </li>
+            </ul>
+        </section>
+
+        <section class="guide-section">
+            <h2>9. 제도개선 제안 <span class="member-only">회원 전용</span></h2>
             <p>
                 방사선안전관리 <strong>제도·규제·현장 관행</strong>에 대한 개선 의견을 내는 창구입니다(앱 오류·사용성은
                 아래 <strong>의견보내기</strong>). 제출할 때 <strong>익명</strong>(기본)과 <strong>아이디</strong> 중 고릅니다.
@@ -133,7 +166,7 @@ import Icon from '../components/Icon.astro';
         </section>
 
         <section class="guide-section">
-            <h2>9. 의견보내기 · 내 의견함 · 개선의견조회 <span class="member-only">회원 전용</span></h2>
+            <h2>10. 의견보내기 · 내 의견함 · 개선의견조회 <span class="member-only">회원 전용</span></h2>
             <p>
                 <strong>의견보내기</strong>는 <strong>앱의 오류나 사용성</strong>에 대한 창구이며 관리자에게 전달됩니다.
                 보낸 의견은 <strong>내 의견함</strong>에 쌓입니다.
@@ -154,16 +187,16 @@ import Icon from '../components/Icon.astro';
         </section>
 
         <section class="guide-section">
-            <h2>10. 알림함 <span class="member-only">회원 전용</span></h2>
+            <h2>11. 알림함 <span class="member-only">회원 전용</span></h2>
             <p>
-                관리자 공지, 가입·권한 처리 결과, 새 사건·사고 게시, 제도개선 제안 답변, KINS 자원의 새 글 등이 전달되어
-                누적 보관됩니다. 모두 읽음으로 표시하는 기능이 있습니다. 앱 업데이트 안내도 이곳에 남으므로 지난 변경
-                내역을 다시 볼 수 있습니다.
+                관리자 공지, 가입·권한 처리 결과, 새 사건·사고 게시, 제도개선 제안 답변, KINS 자원의 새 글, 법령 개정
+                소식 등이 전달되어 누적 보관됩니다. 모두 읽음으로 표시하는 기능이 있습니다. 앱 업데이트 안내도 이곳에
+                남으므로 지난 변경 내역을 다시 볼 수 있습니다.
             </p>
         </section>
 
         <section class="guide-section">
-            <h2>11. 마이페이지 <span class="member-only">회원 전용</span></h2>
+            <h2>12. 마이페이지 <span class="member-only">회원 전용</span></h2>
             <ul class="feature-list" style="margin-top: 0.5rem;">
                 <li>
                     <strong>계정 정보</strong>: 로그인 수단(아이디/카카오) 배지, <strong>아이디</strong>, 가입일, 게시
@@ -192,7 +225,7 @@ import Icon from '../components/Icon.astro';
         </section>
 
         <section class="guide-section">
-            <h2>12. 설정</h2>
+            <h2>13. 설정</h2>
             <p>화면의 글자크기를 조정할 수 있습니다.</p>
             <p>
                 푸시 알림을 설정할 수 있습니다(회원 전용). 이는 새 알림이 있을 때 스마트폰 상단에 알림이 표시되고, 홈
@@ -201,7 +234,7 @@ import Icon from '../components/Icon.astro';
         </section>
 
         <section class="guide-section">
-            <h2>13. 로그인 / 로그아웃</h2>
+            <h2>14. 로그인 / 로그아웃</h2>
             <p>
                 로그인 방법은 <strong>아이디/비밀번호</strong>와 <strong>카카오</strong> 두 가지입니다. 한번 로그인하면 재방문
                 시 다시 로그인할 필요가 없고, 로그아웃하면 다시 로그인해야 합니다.

@@ -23,6 +23,14 @@ test.describe('공개 페이지 렌더링 (비로그인)', () => {
         await expect(links.first()).toBeVisible();
     });
 
+    test('홈페이지(/) — 법령 챗봇 카드는 비로그인에게 숨김', async ({ page }) => {
+        await page.goto('/');
+        const card = page.locator('#lawbotCard');
+        await expect(card).toHaveAttribute('target', '_blank');
+        await expect(card).toHaveAttribute('href', '/api/lawbot-pass');
+        await expect(card).toBeHidden();
+    });
+
     test('로그인 페이지(/login) — 카카오 버튼 및 아이디/비밀번호 폼 존재', async ({ page }) => {
         await page.goto('/login');
         // 카카오 로그인 버튼
@@ -46,13 +54,16 @@ test.describe('공개 페이지 렌더링 (비로그인)', () => {
         await expect(page.locator('a[href="/privacy"]').first()).toBeVisible();
     });
 
-    test('/kins — KINS 공식 자원 링크 3건이 비로그인에도 열린다 (K-2)', async ({ page }) => {
+    test('/kins — KINS 공식 자원 링크 4건이 비로그인에도 열린다 (K-2)', async ({ page }) => {
         await page.goto('/kins');
         await page.waitForLoadState('networkidle');
         expect(page.url()).toContain('/kins');
-        await expect(page.locator('.link-card')).toHaveCount(3);
-        await expect(page.locator('.link-card[href^="https://rasis.kins.re.kr"]')).toHaveCount(2);
+        await expect(page.locator('.link-card')).toHaveCount(4);
+        await expect(page.locator('.link-card[href^="https://rasis.kins.re.kr"]')).toHaveCount(3);
         await expect(page.locator('.link-card[href*="nssc.go.kr"]')).toHaveCount(1);
+        // 규제해석 SOS 는 직접 주소로 열고, 활용 안내(키워드로 업무별 찾기)를 함께 보여 준다
+        await expect(page.locator('.link-card[href="https://rasis.kins.re.kr/?SOS1=true"]')).toHaveCount(1);
+        await expect(page.locator('#sos-howto')).toContainText('키워드를 눌러 업무별로');
     });
 
     test('/guide — 비로그인도 열린다 (공개 계층)', async ({ page }) => {

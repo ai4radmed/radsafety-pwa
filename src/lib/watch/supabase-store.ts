@@ -11,6 +11,23 @@ function required<T>(value: T, error: { message: string } | null): T {
     return value;
 }
 
+/**
+ * 화면 안내용 — 소스의 현재 공개 건수(삭제 판정된 건 제외). 실패하면 null(안내문에서 건수 문장만 뺀다).
+ */
+export async function countActiveItems(source: string): Promise<number | null> {
+    try {
+        const { count, error } = await supabaseAdmin
+            .from('watch_items')
+            .select('external_id', { count: 'exact', head: true })
+            .eq('source', source)
+            .is('removed_at', null);
+        if (error || typeof count !== 'number') return null;
+        return count;
+    } catch {
+        return null;
+    }
+}
+
 export const supabaseWatchStore: WatchStore = {
     async loadSourceState(source): Promise<SourceState | null> {
         const { data, error } = await supabaseAdmin

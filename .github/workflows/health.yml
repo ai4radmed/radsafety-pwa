@@ -14,8 +14,9 @@ name: Production Health Check
 #   gh variable set HEALTH_REPORT --body fail  # 이상일 때만 보고 (정상은 침묵)
 #   gh variable set HEALTH_REPORT --body off   # 보고 끔 (헬스체크·GitHub 실패 알림은 유지)
 #
-# 항목 표기 방식은 저장소 변수 HEALTH_REPORT_STYLE 로 (기본 plain):
-#   gh variable set HEALTH_REPORT_STYLE --body plain  # 쉬운 말 한 줄 (기본)
+# 항목 표기 방식은 저장소 변수 HEALTH_REPORT_STYLE 로 (기본 compact):
+#   gh variable set HEALTH_REPORT_STYLE --body compact # 프로젝트당 한 줄, 이상이 있는 곳만 풀어 씀 (기본, 2026-12-02)
+#   gh variable set HEALTH_REPORT_STYLE --body plain  # 항목 전부를 쉬운 말 한 줄씩
 #   gh variable set HEALTH_REPORT_STYLE --body both   # 기술 원문 + 쉬운 말 2줄
 #   gh variable set HEALTH_REPORT_STYLE --body tech   # 기술 원문 한 줄
 #   ※ 수동 실행 때는 "Run workflow" 의 style 입력으로 한 번만 바꿔 볼 수도 있다.
@@ -39,7 +40,7 @@ on:
                 required: false
                 type: choice
                 default: ''
-                options: ['', 'plain', 'both', 'tech']
+                options: ['', 'compact', 'plain', 'both', 'tech']
 
 # 동시 실행 방지(수동+정시 겹침).
 concurrency:
@@ -71,6 +72,8 @@ jobs:
               continue-on-error: true
               env:
                   HEALTH_CHECK_TOKEN: ${{ secrets.HEALTH_CHECK_TOKEN }}
+                  # 법령 챗봇 실제 질문 1건(선택). 미설정이면 그 항목만 건너뛴다.
+                  LAWBOT_ACCESS_CODE: ${{ secrets.LAWBOT_ACCESS_CODE }}
               run: node scripts/check-production.mjs https://radsafety.kr --strict --summary=health-summary.json
 
             # 브라우저 스모크 — HTTP 점검이 못 보는 "JS 크래시 백지 화면"을 감지한다.
@@ -85,6 +88,16 @@ jobs:
                   npx playwright install --with-deps chromium
                   SMOKE_BASE_URL=https://radsafety.kr npx playwright test
 
+            # 어제의 프로젝트별 점검 항목 수 — 항목이 조용히 빠져 "8/8 정상"이 되는 것을 보고가 잡아내게 한다.
+            # 캐시는 불변이라 실행마다 새 키로 저장하고, 복원은 가장 최근 것(restore-keys 접두 일치).
+            - name: 어제 항목 수 불러오기
+              if: always()
+              uses: actions/cache/restore@v4
+              with:
+                  path: health-prev.json
+                  key: health-prev-${{ github.run_id }}
+                  restore-keys: health-prev-
+
             # 아침 보고(텔레그램). 점검이 실패했어도(always) 보내야 "이상 감지"가 전달된다.
             # 텔레그램 자격증명 미설정 시 스크립트가 문안만 출력하고 조용히 넘어간다.
             - name: 아침 보고 (텔레그램)
@@ -92,12 +105,20 @@ jobs:
               env:
                   HEALTH_REPORT: ${{ vars.HEALTH_REPORT }}
                   # 수동 실행에서 고른 값이 우선, 비면 저장소 변수(정시 실행은 항상 이쪽).
-                  HEALTH_REPORT_STYLE: ${{ inputs.style || vars.HEALTH_REPORT_STYLE }}
+                  HEALTH_REPORT_STYLE: ${{ inputs.style || vars.HEALTH_REPORT_STYLE || 'compact' }}
+                  HEALTH_PREV: health-prev.json
                   TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
                   TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
                   GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
                   SMOKE_OUTCOME: ${{ steps.smoke.outcome }}
               run: node scripts/health-report.mjs health-summary.json
+
+            - name: 오늘 항목 수 남기기
+              if: always() && hashFiles('health-prev.json') != ''
+              uses: actions/cache/save@v4
+              with:
+                  path: health-prev.json
+                  key: health-prev-${{ github.run_id }}
 
             # 점검·스모크가 실패였다면 job 도 실패로 — GitHub 이메일(백업 알림)과 빨간 배지를 유지한다.
             - name: 점검 실패 표면화
