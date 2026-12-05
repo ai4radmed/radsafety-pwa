@@ -75,6 +75,20 @@ const outlinks = USAGE_OUTLINKS;
         </section>
 
         <section>
+            <h2>법령 챗봇 안에서 <span class="hint">최근 30일 · 챗봇이 센 횟수</span></h2>
+            <p class="note">
+                질문 내용은 남기지 않고 횟수만 셉니다. 「개정 예정」「최근 개정」은 로그인 없이도 열려 비회원 칸이
+                있습니다(알림을 눌러 바로 들어온 경우 포함).
+            </p>
+            <table>
+                <thead><tr><th>기능</th><th>회원</th><th>비회원</th><th class="adm">관리자</th></tr></thead>
+                <tbody id="lawbotBody">
+                    <tr><td colspan="4">불러오는 중...</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section>
             <h2>바깥 자료 열람 <span class="hint">최근 30일 · 출처별</span></h2>
             <p class="note">
                 앱에서 KINS·원안위 등 바깥 자료의 링크를 누른 횟수입니다. 어느 글인지는 남기지 않고 출처만 셉니다.
@@ -394,6 +408,35 @@ const outlinks = USAGE_OUTLINKS;
                 )
                 .join('');
 
+            // 법령 챗봇 안 — 챗봇이 센 합계. 네 줄은 0 이어도 보여 준다.
+            const LAWBOT_ROWS = [
+                ['view_ask', '질문 화면 열람'],
+                ['ask', 'AI 에게 질문'],
+                ['view_upcoming', '개정 예정·입법예고 조회'],
+                ['view_amended', '최근 개정 조회'],
+            ];
+            if (!data.lawbot) {
+                document.getElementById('lawbotBody').innerHTML =
+                    '<tr><td colspan="4">챗봇 집계를 불러오지 못했습니다(아래 안내문 참조).</td></tr>';
+            } else {
+                const lb = new Map();
+                for (const r of data.lawbot) put(lb, r.event, { who: r.who, count: r.count, unique_actors: 0 });
+                document.getElementById('lawbotBody').innerHTML = LAWBOT_ROWS.map(([e, label]) => {
+                    const v = lb.get(e) || zero();
+                    return (
+                        '<tr><td>' +
+                        label +
+                        '</td><td>' +
+                        show(v.member) +
+                        '</td><td>' +
+                        show(v.guest) +
+                        '</td>' +
+                        adm(v.admin) +
+                        '</tr>'
+                    );
+                }).join('');
+            }
+
             // 바깥 자료 — 출처 목록 전체를 0 이어도 보여 준다.
             document.getElementById('outBody').innerHTML = outlinks
                 .map((o) => fiveCols(o.org + '</td><td class="txt">' + o.label, ev(o.event)))
@@ -430,7 +473,8 @@ const outlinks = USAGE_OUTLINKS;
                     : '방금 집계에 실패해 지난 새벽 집계분을 보여 줍니다. ') +
                 '관리자 메뉴 화면은 세지 않습니다. 「회원 수」 밖의 숫자는 사람 수가 아니라 횟수입니다. 원시 기록은 보존 기간이 지나면 삭제되고 합계만 남습니다. ' +
                 '"회원 수"는 그 기간 중 하루 최대 인원입니다 — 날짜를 넘어 같은 사람을 이을 수 없으므로 합산하지 않습니다.' +
-                (minDisplay > 0 ? ' ' + minDisplay + '명 미만은 가려집니다.' : '');
+                (minDisplay > 0 ? ' ' + minDisplay + '명 미만은 가려집니다.' : '') +
+                (data.errors && data.errors.length ? ' ⚠ ' + data.errors.join(' / ') : '');
         }
 
         load();
