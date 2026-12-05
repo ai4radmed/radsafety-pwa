@@ -84,7 +84,8 @@ async function runSourceInner(
 
     let items: WatchItem[];
     try {
-        items = await source.fetchItems();
+        // 같은 고유번호가 두 번 오면 저장(upsert)이 통째로 실패한다 — 원천의 실수 하나로 그 소스 감시가 멈추지 않게 뒤의 것만 남긴다(2026-12-05).
+        items = [...new Map((await source.fetchItems()).map((i) => [i.externalId, i])).values()];
     } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         logger.warn('감시 소스 수집 실패', { source: source.id, message, failures: failures + 1 });
