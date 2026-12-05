@@ -49,6 +49,10 @@ export const GET: APIRoute = async ({ request, cookies }) => {
         supabaseAdmin.from('usage_active').select('period, period_key, unique_actors'),
     ]);
 
+    // 집계가 시작된 날 — 화면이 "언제부터의 숫자인가"를 밝히는 데 쓴다.
+    const firstRes = await supabaseAdmin.from('usage_daily').select('day').order('day', { ascending: true }).limit(1);
+    const firstDay = (firstRes.data?.[0] as { day?: string } | undefined)?.day ?? null;
+
     const active = activeRes.data ?? [];
     const pick = (period: string, key: string) =>
         active.find((a: { period: string; period_key: string }) => a.period === period && a.period_key === key)
@@ -62,6 +66,7 @@ export const GET: APIRoute = async ({ request, cookies }) => {
         month: { key: kstMonthKey(now), actors: pick('month', kstMonthKey(now)) },
         daily: dailyRes.data ?? [],
         pages: pageRes.data ?? [],
+        firstDay,
         refreshedAt: refresh.error ? null : now.toISOString(),
         errors: [
             refresh.error ? `방금 집계 실패(야간 집계분 표시): ${refresh.error}` : undefined,

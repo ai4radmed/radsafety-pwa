@@ -51,3 +51,28 @@ describe('무인 점검이 헤더를 붙이는지 (소스 계약)', () => {
         expect(read('src/pages/api/track.ts')).toMatch(/if \(isMonitorRequest\(request\)\) return/);
     });
 });
+
+describe('usage/optout — 관리자 기기 제외 표식', () => {
+    // 시험 환경(브라우저 흉내)의 Request 는 cookie 머리글을 지운다 — 머리글만 흉내 낸 요청으로 시험한다.
+    const withCookie = (cookie: string) =>
+        ({
+            headers: { get: (k: string) => (k === 'cookie' ? cookie : k === 'user-agent' ? CHROME : null) },
+        }) as unknown as Request;
+
+    it('표식이 1 이면 진짜 브라우저여도 세지 않는다', () => {
+        expect(isMonitorRequest(withCookie('a=b; rs_no_usage=1; c=d'))).toBe(true);
+    });
+
+    it('표식이 0 이거나 없으면 센다 — 비슷한 이름의 쿠키에 속지 않는다', () => {
+        expect(isMonitorRequest(withCookie('rs_no_usage=0'))).toBe(false);
+        expect(isMonitorRequest(withCookie('xrs_no_usage=1; rs_no_usage_x=1'))).toBe(false);
+    });
+
+    it('관리자 확인 직후 표식을 남기고, 화면이 상태를 보여 준다', () => {
+        const AUTH = fs.readFileSync(path.resolve('src/lib/auth-handler.ts'), 'utf-8');
+        const PAGE = fs.readFileSync(path.resolve('src/pages/admin/usage.astro'), 'utf-8');
+        expect(AUTH).toMatch(/if \(profile\.is_admin\) markAdminDevice\(\)/);
+        expect(PAGE).toMatch(/rs_no_usage/);
+        expect(PAGE).toMatch(/집계 기간: /);
+    });
+});
