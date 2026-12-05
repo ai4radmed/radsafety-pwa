@@ -130,7 +130,7 @@ describe('U-3 기록 지점 (소스 계약)', () => {
 
     it('카카오 로그인은 서버 콜백이 기록한다 — 클라이언트보다 정확하다', () => {
         const CB = read('src/pages/auth/callback.ts');
-        expect(CB).toMatch(/event: 'login', props: \{ method: 'kakao' \}/);
+        expect(CB).toMatch(/event: 'login',\s+props: \{ method: 'kakao' \}/);
     });
 
     it('비밀번호 로그인은 성공 직후 클라이언트가 기록한다', () => {

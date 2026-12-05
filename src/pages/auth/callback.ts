@@ -1,3 +1,4 @@
+import { isAdminDevice } from '../../lib/usage/optout';
 import type { APIRoute } from 'astro';
 import { createSupabaseServerClient, supabaseAdmin } from '../../lib/supabase-server';
 import { createLogger } from '../../lib/logger';
@@ -34,7 +35,12 @@ export const GET: APIRoute = async ({ request, cookies, redirect }) => {
         if (!error) {
             // 카카오 로그인 성공은 서버가 본다 — 클라이언트보다 정확하다(U-3).
             // 비밀번호 로그인은 브라우저에서 끝나므로 그쪽은 /api/track 으로 온다.
-            await recordUsage({ event: 'login', props: { method: 'kakao' }, userId: data?.user?.id ?? null });
+            await recordUsage({
+                event: 'login',
+                props: { method: 'kakao' },
+                userId: data?.user?.id ?? null,
+                adminDevice: isAdminDevice(request),
+            });
             const u = data?.user;
             if (u && needsEmailScrub(u.email) && supabaseAdmin) {
                 try {

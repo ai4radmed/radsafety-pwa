@@ -44,8 +44,11 @@ export const GET: APIRoute = async ({ request, cookies }) => {
     const sinceDay = kstDayKey(new Date(now.getTime() - WINDOW_DAYS * 24 * 60 * 60 * 1000));
 
     const [dailyRes, pageRes, activeRes] = await Promise.all([
-        supabaseAdmin.from('usage_daily').select('day, event, count, unique_actors').gte('day', sinceDay),
-        supabaseAdmin.from('usage_page_daily').select('day, page, event, count, unique_actors').gte('day', sinceDay),
+        supabaseAdmin.from('usage_daily').select('day, event, who, count, unique_actors').gte('day', sinceDay),
+        supabaseAdmin
+            .from('usage_page_daily')
+            .select('day, page, event, who, count, unique_actors')
+            .gte('day', sinceDay),
         supabaseAdmin.from('usage_active').select('period, period_key, unique_actors'),
     ]);
 

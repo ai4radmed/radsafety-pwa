@@ -32,11 +32,21 @@ export interface RawUsageRow {
     actor_key: string | null;
     week_key: string | null;
     month_key: string | null;
+    /** 회원·비회원·관리자. 구분 칸이 생기기 전의 행은 비어 있다 — 그때는 활동 키 유무로 가른다. */
+    who?: string | null;
+}
+
+export type Who = 'member' | 'guest' | 'admin';
+
+export function whoOf(row: RawUsageRow): Who {
+    if (row.who === 'member' || row.who === 'guest' || row.who === 'admin') return row.who;
+    return row.actor_key ? 'member' : 'guest';
 }
 
 export interface DailyAggregate {
     day: string;
     event: string;
+    who: Who;
     count: number;
     unique_actors: number;
 }
@@ -45,6 +55,7 @@ export interface PageDailyAggregate {
     day: string;
     page: string;
     event: string;
+    who: Who;
     count: number;
     unique_actors: number;
 }
@@ -62,20 +73,21 @@ export interface ActiveAggregate {
  * "몇 명"에 넣을 수 없다. 횟수(`count`)에는 들어간다.
  */
 export function aggregateDaily(rows: RawUsageRow[]): DailyAggregate[] {
-    const buckets = new Map<string, { day: string; event: string; count: number; actors: Set<string> }>();
+    const buckets = new Map<string, { day: string; event: string; who: Who; count: number; actors: Set<string> }>();
     for (const row of rows) {
         const day = kstDayKey(new Date(row.hour));
-        const key = `${day}\u0000${row.event}`;
+        const who = whoOf(row);
+        const key = `${day}\u0000${row.event}\u0000${who}`;
         let b = buckets.get(key);
         if (!b) {
-            b = { day, event: row.event, count: 0, actors: new Set() };
+            b = { day, event: row.event, who, count: 0, actors: new Set() };
             buckets.set(key, b);
         }
         b.count += 1;
         if (row.actor_key) b.actors.add(row.actor_key);
     }
     return [...buckets.values()]
-        .map((b) => ({ day: b.day, event: b.event, count: b.count, unique_actors: b.actors.size }))
+        .map((b) => ({ day: b.day, event: b.event, who: b.who, count: b.count, unique_actors: b.actors.size }))
         .sort((a, b) => (a.day === b.day ? a.event.localeCompare(b.event) : a.day.localeCompare(b.day)));
 }
 
@@ -86,21 +98,32 @@ export function aggregateDaily(rows: RawUsageRow[]): DailyAggregate[] {
  * 기간이 지나는 순간 사라진다 — 다음에 무엇을 만들지 정하는 데 가장 직접적인 신호다.
  */
 export function aggregatePageDaily(rows: RawUsageRow[]): PageDailyAggregate[] {
-    const buckets = new Map<string, { day: string; page: string; event: string; count: number; actors: Set<string> }>();
+    const buckets = new Map<
+        string,
+        { day: string; page: string; event: string; who: Who; count: number; actors: Set<string> }
+    >();
     for (const row of rows) {
         if (!row.page) continue;
         const day = kstDayKey(new Date(row.hour));
-        const key = `${day}\u0000${row.page}\u0000${row.event}`;
+        const who = whoOf(row);
+        const key = `${day}\u0000${row.page}\u0000${row.event}\u0000${who}`;
         let b = buckets.get(key);
         if (!b) {
-            b = { day, page: row.page, event: row.event, count: 0, actors: new Set() };
+            b = { day, page: row.page, event: row.event, who, count: 0, actors: new Set() };
             buckets.set(key, b);
         }
         b.count += 1;
         if (row.actor_key) b.actors.add(row.actor_key);
     }
     return [...buckets.values()]
-        .map((b) => ({ day: b.day, page: b.page, event: b.event, count: b.count, unique_actors: b.actors.size }))
+        .map((b) => ({
+            day: b.day,
+            page: b.page,
+            event: b.event,
+            who: b.who,
+            count: b.count,
+            unique_actors: b.actors.size,
+        }))
         .sort((a, b) => (a.day === b.day ? b.count - a.count : a.day.localeCompare(b.day)));
 }
 
@@ -130,6 +153,7 @@ export function aggregateActive(rows: RawUsageRow[], opts: { minPeriodStart?: Da
     };
 
     for (const row of rows) {
+        if (whoOf(row) !== 'member') continue; // 활성 "회원" 수 — 관리자·비회원은 넣지 않는다
         const at = new Date(row.hour);
         add(day, kstDayKey(at), row.actor_key, kstDayStart(at));
         add(week, kstWeekKey(at), row.week_key, kstWeekStart(at));
@@ -167,7 +191,7 @@ async function fetchWindow(sinceIso: string): Promise<RawUsageRow[]> {
     for (let from = 0; ; from += PAGE_SIZE) {
         const { data, error } = await supabaseAdmin
             .from('usage_events')
-            .select('event, hour, page, actor_key, week_key, month_key')
+            .select('event, hour, page, actor_key, week_key, month_key, who')
             .gte('hour', sinceIso)
             .order('id', { ascending: true })
             .range(from, from + PAGE_SIZE - 1);

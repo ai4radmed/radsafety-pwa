@@ -160,7 +160,7 @@ describe('퍼널 기록 지점 (소스 계약)', () => {
     const IDX = fs.readFileSync(path.resolve('src/actions/index.ts'), 'utf-8');
 
     it('가입 승인이 퍼널 종점을 기록한다 — 대상 회원 기준', () => {
-        expect(IDX).toMatch(/recordUsage\(\{ event: 'signup_approved', userId: targetUserId \}\)/);
+        expect(IDX).toMatch(/recordUsage\(\{ event: 'signup_approved', userId: targetUserId, who: 'member' \}\)/);
     });
 
     it('제출 알림이 제출 사실을 기록한다', () => {
