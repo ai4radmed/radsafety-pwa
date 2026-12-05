@@ -184,6 +184,12 @@ describe('관리자 사용 현황 화면 (소스 계약)', () => {
         expect(API).toMatch(/from\('usage_active'\)/);
     });
 
+    it('열 때마다 다시 집계한다 — 관리자 확인 뒤에, 실패해도 응답은 낸다', () => {
+        expect(API.indexOf('runUsageRollup({ now })')).toBeGreaterThan(API.indexOf('403'));
+        expect(API).toMatch(/refreshedAt/);
+        expect(PAGE).toMatch(/data\.refreshedAt/);
+    });
+
     it('가리기 설정을 화면이 따른다', () => {
         expect(PAGE).toMatch(/USAGE_MIN_DISPLAY_COUNT/);
         expect(PAGE).toMatch(/minDisplay > 0/);
