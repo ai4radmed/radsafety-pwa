@@ -201,6 +201,16 @@ describe('watch/engine runSource', () => {
         expect(r.added.map((i) => i.externalId)).toEqual(['b']);
         expect(store.calls).toEqual([]);
     });
+
+    it('같은 고유번호가 두 번 와도 한 건으로 저장한다(뒤의 것)', async () => {
+        const store = memoryStore({
+            items: [{ externalId: 'z', fingerprint: 'fp-z', missingCount: 0, removedAt: null }],
+        });
+        const r = await runSource(source([item('a', 'fp-1'), item('a', 'fp-2'), item('z')]), store);
+        expect(r.count).toBe(2);
+        expect(r.added.map((i) => i.externalId)).toEqual(['a']);
+        expect(store.items.get('a')?.fingerprint).toBe('fp-2');
+    });
 });
 
 describe('watch/engine runSource — 스토어 오류', () => {
