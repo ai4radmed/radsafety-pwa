@@ -19,6 +19,17 @@ export const USAGE_EVENTS: Record<string, readonly string[]> = {
     offline_visit: [],
     pwa_installed: [],
     push_granted: [],
+    // 승인된 회원이 첫 화면 카드로 법령 챗봇에 들어갔다(서버가 입장권을 내줄 때 센다). 챗봇 안의 일은 챗봇이 센다.
+    lawbot_enter: [],
+    // 바깥 자료로 나가는 링크 — 출처마다 사건 이름이 다르다(집계본은 속성을 버리므로 이름으로 가른다).
+    // 어느 글을 눌렀는지는 남기지 않는다. 목록은 menu.ts USAGE_OUTLINKS 와 같아야 한다.
+    out_kins_sos: [],
+    out_kins_pub: [],
+    out_kins_notice: [],
+    out_kins: [],
+    out_nssc: [],
+    out_nsic: [],
+    out_lawbot: [],
 };
 
 /** 속성 값 허용목록. 자유 텍스트를 막는다 — 검색어·제목·본문은 어떤 경로로도 들어오지 않는다. */

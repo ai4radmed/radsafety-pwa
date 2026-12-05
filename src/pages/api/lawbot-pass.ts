@@ -12,6 +12,8 @@ import { createSupabaseServerClient, supabaseAdmin } from '../../lib/supabase-se
 import { createLogger } from '../../lib/logger';
 import { LAWBOT_URL } from '../../consts';
 import { makePass } from '../../lib/lawbot-pass';
+import { recordUsage } from '../../lib/usage/record';
+import { isAdminDevice } from '../../lib/usage/optout';
 
 const logger = createLogger('api-lawbot-pass');
 
@@ -50,6 +52,9 @@ export const GET: APIRoute = async ({ request, cookies, redirect }) => {
         logger.error('LAWBOT_PASS_SECRET 미설정 — 입장권을 만들 수 없다');
         return page(503, '법령 챗봇 연결이 아직 설정되지 않았습니다. 관리자에게 알려 주십시오.');
     }
+
+    // 챗봇은 다른 사이트라 앱의 화면 조회에 안 잡힌다 — 입장 횟수는 여기서 센다(던지지 않는다).
+    await recordUsage({ event: 'lawbot_enter', userId: user.id, adminDevice: isAdminDevice(request) });
 
     return new Response(null, {
         status: 302,

@@ -2,11 +2,14 @@
 import DashboardLayout from '../../layouts/DashboardLayout.astro';
 import Icon from '../../components/Icon.astro';
 import { USAGE_MIN_DISPLAY_COUNT } from '../../lib/usage/config';
+import { USAGE_MENU, USAGE_OUTLINKS } from '../../lib/usage/menu';
 
 // 사용 현황(관리자). 명세: .spec/src/pages/admin/usage.md
 // U 트랙 U-4 — 무엇이 쓰이는지·어디에서 이탈하는지 본다. 개인은 식별하지 않는다.
 export const prerender = false;
 const minDisplay = USAGE_MIN_DISPLAY_COUNT;
+const menu = USAGE_MENU;
+const outlinks = USAGE_OUTLINKS;
 ---
 
 <DashboardLayout title="사용 현황">
@@ -58,7 +61,41 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
         </section>
 
         <section>
-            <h2>많이 열린 화면 <span class="hint">최근 30일</span></h2>
+            <h2>메뉴별 이용 <span class="hint">최근 30일 · 앱 메뉴 순서</span></h2>
+            <p class="note">접속이 없는 메뉴도 0 으로 보여 줍니다. 안 쓰이는 메뉴가 무엇인지 보기 위한 것입니다.</p>
+            <table>
+                <thead
+                    ><tr><th>메뉴</th><th>회원</th><th>회원 수</th><th>비회원</th><th class="adm">관리자</th></tr
+                    ></thead
+                >
+                <tbody id="menuBody">
+                    <tr><td colspan="5">불러오는 중...</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section>
+            <h2>바깥 자료 열람 <span class="hint">최근 30일 · 출처별</span></h2>
+            <p class="note">
+                앱에서 KINS·원안위 등 바깥 자료의 링크를 누른 횟수입니다. 어느 글인지는 남기지 않고 출처만 셉니다.
+            </p>
+            <table>
+                <thead
+                    ><tr
+                        ><th>출처</th><th class="txt">자료</th><th>회원</th><th>회원 수</th><th>비회원</th><th
+                            class="adm">관리자</th
+                        ></tr
+                    ></thead
+                >
+                <tbody id="outBody">
+                    <tr><td colspan="6">불러오는 중...</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section>
+            <h2>메뉴 밖 화면 <span class="hint">최근 30일</span></h2>
+            <p class="note">왼쪽 메뉴에 없는 화면입니다(로그인, 개인정보 처리방침 등).</p>
             <table>
                 <thead
                     ><tr><th>화면</th><th>회원</th><th>회원 수</th><th>비회원</th><th class="adm">관리자</th></tr
@@ -177,6 +214,10 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
             color: var(--text-muted);
             margin: 0 0 0.6rem;
         }
+        .usage-container :global(th.txt),
+        .usage-container :global(td.txt) {
+            text-align: left;
+        }
         .adm,
         .usage-container :global(td.adm) {
             color: var(--text-muted);
@@ -199,7 +240,7 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
         }
     </style>
 
-    <script define:vars={{ minDisplay }}>
+    <script define:vars={{ minDisplay, menu, outlinks }}>
         // 가리기 기준은 서버 설정(USAGE_MIN_DISPLAY_COUNT)에서 온다. 0 이면 가리지 않는다.
         function show(n) {
             if (minDisplay > 0 && n > 0 && n < minDisplay) return '<' + minDisplay;
@@ -220,6 +261,11 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
             pwa_installed: '앱 설치',
             push_granted: '푸시 허용',
         };
+        // 다른 표가 이미 보여 주는 사건 — 「기능별 사용」에서는 뺀다.
+        const SHOWN_ELSEWHERE = new Set(
+            ['page_view', 'gate_blocked', 'lawbot_enter'].concat(outlinks.map((o) => o.event)),
+        );
+        const PAGE_LABELS = { '/login': '로그인', '/privacy': '개인정보 처리방침', '/claim-username': '아이디 정하기' };
 
         function rowsHtml(rows, cols, empty) {
             if (rows.length === 0)
@@ -326,10 +372,39 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
                 adm(v.admin) +
                 '</tr>';
 
+            // 메뉴별 — 앱 메뉴와 같은 이름·순서. 그 주소 아래(/resources/…)는 한 줄로 합친다. 0 이어도 줄을 남긴다.
+            const under = (page, base) => (base === '/' ? page === '/' : page === base || page.startsWith(base + '/'));
+            const inMenu = (page) => menu.some((m) => m.path && under(page, m.path));
+            const sumUnder = (base) => {
+                const out = zero();
+                for (const [page, v] of pageAgg) {
+                    if (!under(page, base)) continue;
+                    out.member += v.member;
+                    out.guest += v.guest;
+                    out.admin += v.admin;
+                    out.actors = Math.max(out.actors, v.actors);
+                }
+                return out;
+            };
+            document.getElementById('menuBody').innerHTML = menu
+                .map((m) =>
+                    m.untracked
+                        ? '<tr><td>' + m.label + '</td><td colspan="4" class="adm">' + m.untracked + '</td></tr>'
+                        : fiveCols(m.label, m.event ? ev(m.event) : sumUnder(m.path)),
+                )
+                .join('');
+
+            // 바깥 자료 — 출처 목록 전체를 0 이어도 보여 준다.
+            document.getElementById('outBody').innerHTML = outlinks
+                .map((o) => fiveCols(o.org + '</td><td class="txt">' + o.label, ev(o.event)))
+                .join('');
+
             document.getElementById('pagesBody').innerHTML = rowsHtml(
-                sorted(pageAgg).map(([page, v]) => fiveCols(page, v)),
+                sorted(pageAgg)
+                    .filter(([page]) => !inMenu(page))
+                    .map(([page, v]) => fiveCols(PAGE_LABELS[page] ? PAGE_LABELS[page] + ' (' + page + ')' : page, v)),
                 5,
-                '이 화면을 열 때마다 다시 집계합니다.',
+                '메뉴 밖 화면이 열린 적이 없습니다.',
             );
 
             document.getElementById('blockedBody').innerHTML = rowsHtml(
@@ -341,7 +416,10 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
             );
 
             document.getElementById('eventsBody').innerHTML = rowsHtml(
-                sorted(byEvent).map(([e, v]) => fiveCols(EVENT_LABELS[e] || e, v)),
+                // 아는 기능은 0 이어도 전부 보여 준다. 다른 표가 보여 주는 것(화면 조회·벽·챗봇 입장·바깥 자료)은 뺀다.
+                Object.keys(EVENT_LABELS)
+                    .filter((e) => !SHOWN_ELSEWHERE.has(e))
+                    .map((e) => fiveCols(EVENT_LABELS[e], ev(e))),
                 5,
                 '이 화면을 열 때마다 다시 집계합니다.',
             );
