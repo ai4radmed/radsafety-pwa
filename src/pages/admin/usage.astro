@@ -222,7 +222,7 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
             document.getElementById('funnelBody').innerHTML = rowsHtml(
                 funnel.map((f) => '<tr><td>' + f[0] + '</td><td>' + show(f[1]) + '</td></tr>'),
                 2,
-                '집계는 매일 새벽에 갱신됩니다.',
+                '이 화면을 열 때마다 다시 집계합니다.',
             );
 
             // 화면별
@@ -244,7 +244,7 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
                         '<tr><td>' + page + '</td><td>' + show(v.count) + '</td><td>' + show(v.actors) + '</td></tr>',
                 ),
                 3,
-                '집계는 매일 새벽에 갱신됩니다.',
+                '이 화면을 열 때마다 다시 집계합니다.',
             );
 
             document.getElementById('blockedBody').innerHTML = rowsHtml(
@@ -267,11 +267,14 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
                             '</td></tr>',
                     ),
                 3,
-                '집계는 매일 새벽에 갱신됩니다.',
+                '이 화면을 열 때마다 다시 집계합니다.',
             );
 
             document.getElementById('footnote').textContent =
-                '집계 갱신: 매일 새벽 (원시 기록은 보존 기간이 지나면 삭제되고 합계만 남습니다). ' +
+                (data.refreshedAt
+                    ? '집계 갱신: 방금(이 화면을 열 때마다 다시 계산합니다). '
+                    : '방금 집계에 실패해 지난 새벽 집계분을 보여 줍니다. ') +
+                '관리자 메뉴 화면은 세지 않습니다. 원시 기록은 보존 기간이 지나면 삭제되고 합계만 남습니다. ' +
                 '"회원 수"는 그 기간 중 하루 최대 인원입니다 — 날짜를 넘어 같은 사람을 이을 수 없으므로 합산하지 않습니다.' +
                 (minDisplay > 0 ? ' ' + minDisplay + '명 미만은 가려집니다.' : '');
         }
