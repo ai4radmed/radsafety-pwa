@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { createSupabaseServerClient } from '../../lib/supabase-server';
 import { recordUsage } from '../../lib/usage/record';
 import { isMonitorRequest } from '../../lib/usage/monitor';
+import { isAdminDevice } from '../../lib/usage/optout';
 
 export const prerender = false;
 
@@ -58,6 +59,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
                 page: typeof e.page === 'string' ? e.page : null,
                 props: e.props && typeof e.props === 'object' ? (e.props as Record<string, unknown>) : null,
                 userId: user?.id ?? null,
+                adminDevice: isAdminDevice(request),
                 at: safeAt(e.at),
             });
         }

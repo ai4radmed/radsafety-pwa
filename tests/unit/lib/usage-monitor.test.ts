@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { isMonitorRequest, MONITOR_HEADER } from '../../../src/lib/usage/monitor';
+import { isAdminDevice } from '../../../src/lib/usage/optout';
 
 const req = (headers: Record<string, string>) => new Request('https://radsafety.kr/', { headers });
 const CHROME =
@@ -49,5 +50,35 @@ describe('무인 점검이 헤더를 붙이는지 (소스 계약)', () => {
     it('미들웨어와 수집구가 같은 판정을 쓴다', () => {
         expect(read('src/middleware.ts')).toMatch(/!isMonitorRequest\(request\)/);
         expect(read('src/pages/api/track.ts')).toMatch(/if \(isMonitorRequest\(request\)\) return/);
+    });
+});
+
+describe('usage/optout — 관리자 기기 표식', () => {
+    // 시험 환경(브라우저 흉내)의 Request 는 cookie 머리글을 지운다 — 머리글만 흉내 낸 요청으로 시험한다.
+    const withCookie = (cookie: string) =>
+        ({
+            headers: { get: (k: string) => (k === 'cookie' ? cookie : k === 'user-agent' ? CHROME : null) },
+        }) as unknown as Request;
+
+    it('표식이 1 이면 관리자 기기다 — 버리지 않고 관리자로 센다(사람이 아닌 요청 판정과는 별개)', () => {
+        expect(isAdminDevice(withCookie('a=b; rs_no_usage=1; c=d'))).toBe(true);
+        expect(isMonitorRequest(withCookie('rs_no_usage=1'))).toBe(false);
+    });
+
+    it('표식이 0 이거나 없으면 일반 기기다 — 비슷한 이름의 쿠키에 속지 않는다', () => {
+        expect(isAdminDevice(withCookie('rs_no_usage=0'))).toBe(false);
+        expect(isAdminDevice(withCookie('xrs_no_usage=1; rs_no_usage_x=1'))).toBe(false);
+        expect(isAdminDevice(undefined)).toBe(false);
+    });
+
+    it('관리자 확인 직후 표식을 남기고, 기록 지점이 그 표식을 읽고, 화면이 세 칸으로 보여 준다', () => {
+        const read = (f: string) => fs.readFileSync(path.resolve(f), 'utf-8');
+        expect(read('src/lib/auth-handler.ts')).toMatch(/if \(profile\.is_admin\) markAdminDevice\(\)/);
+        expect(read('src/middleware.ts')).toMatch(/adminDevice: isAdminDevice\(request\)/);
+        expect(read('src/pages/api/track.ts')).toMatch(/adminDevice: isAdminDevice\(request\)/);
+        const PAGE = read('src/pages/admin/usage.astro');
+        expect(PAGE).toMatch(/rs_no_usage/);
+        expect(PAGE).toMatch(/집계 기간: /);
+        expect(PAGE).toMatch(/<th>비회원<\/th><th class="adm">관리자<\/th>/);
     });
 });

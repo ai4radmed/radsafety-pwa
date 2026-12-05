@@ -21,6 +21,16 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
             </p>
         </div>
 
+        <p class="period" id="periodLine"></p>
+        <p class="legend">
+            <strong>회원</strong> 로그인한 회원 · <strong>비회원</strong> 로그인하지 않은 방문자(서로 구분할 수 없어 횟수만)
+            · <strong class="adm">관리자</strong> 관리자가 로그인했던 기기(시험 접속 포함, 참고용)
+        </p>
+        <p class="device" id="deviceLine">
+            <span id="deviceText"></span>
+            <button type="button" id="deviceToggle" class="link-btn"></button>
+        </p>
+
         <div class="cards" id="activeCards">
             <div class="card">
                 <div class="card-label">오늘 활성 회원</div><div class="card-value" id="todayActors">-</div>
@@ -40,9 +50,9 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
                 포기하는가"입니다.
             </p>
             <table class="funnel">
-                <thead><tr><th>단계</th><th>건수</th></tr></thead>
+                <thead><tr><th>단계</th><th>비회원</th><th class="adm">관리자</th></tr></thead>
                 <tbody id="funnelBody">
-                    <tr><td colspan="2">불러오는 중...</td></tr>
+                    <tr><td colspan="3">불러오는 중...</td></tr>
                 </tbody>
             </table>
         </section>
@@ -50,9 +60,12 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
         <section>
             <h2>많이 열린 화면 <span class="hint">최근 30일</span></h2>
             <table>
-                <thead><tr><th>화면</th><th>조회</th><th>회원 수</th></tr></thead>
+                <thead
+                    ><tr><th>화면</th><th>회원</th><th>회원 수</th><th>비회원</th><th class="adm">관리자</th></tr
+                    ></thead
+                >
                 <tbody id="pagesBody">
-                    <tr><td colspan="3">불러오는 중...</td></tr>
+                    <tr><td colspan="5">불러오는 중...</td></tr>
                 </tbody>
             </table>
         </section>
@@ -61,9 +74,9 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
             <h2>가장 많이 벽을 만든 화면 <span class="hint">최근 30일</span></h2>
             <p class="note">여기 위쪽에 있는 화면일수록 비회원 수요가 큽니다. 공개로 돌릴지 판단하는 근거가 됩니다.</p>
             <table>
-                <thead><tr><th>화면</th><th>차단</th></tr></thead>
+                <thead><tr><th>화면</th><th>비회원</th><th class="adm">관리자</th></tr></thead>
                 <tbody id="blockedBody">
-                    <tr><td colspan="2">불러오는 중...</td></tr>
+                    <tr><td colspan="3">불러오는 중...</td></tr>
                 </tbody>
             </table>
         </section>
@@ -71,9 +84,12 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
         <section>
             <h2>기능별 사용 <span class="hint">최근 30일</span></h2>
             <table>
-                <thead><tr><th>이벤트</th><th>횟수</th><th>회원 수</th></tr></thead>
+                <thead
+                    ><tr><th>이벤트</th><th>회원</th><th>회원 수</th><th>비회원</th><th class="adm">관리자</th></tr
+                    ></thead
+                >
                 <tbody id="eventsBody">
-                    <tr><td colspan="3">불러오는 중...</td></tr>
+                    <tr><td colspan="5">불러오는 중...</td></tr>
                 </tbody>
             </table>
         </section>
@@ -149,6 +165,31 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
             text-align: right;
             white-space: nowrap;
         }
+        .period,
+        .device {
+            font-size: 0.9rem;
+            margin: 0 0 0.6rem;
+        }
+        .legend {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin: 0 0 0.6rem;
+        }
+        .adm,
+        td.adm {
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+        .link-btn {
+            background: none;
+            border: 0;
+            padding: 0;
+            margin-left: 0.4rem;
+            color: var(--primary, #2563eb);
+            text-decoration: underline;
+            cursor: pointer;
+            font: inherit;
+        }
         .footnote {
             font-size: 0.8rem;
             color: var(--text-muted);
@@ -184,6 +225,25 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
             return rows.join('');
         }
 
+        // 이 기기를 관리자 기기로 구분하는 표식(쿠키 rs_no_usage). 관리자로 로그인하면 자동으로 켜진다 — src/lib/usage/optout.ts
+        function isAdminDevice() {
+            return /(?:^|;\s*)rs_no_usage=1(?:;|$)/.test(document.cookie);
+        }
+        function renderDevice() {
+            const on = isAdminDevice();
+            document.getElementById('deviceText').textContent = on
+                ? '이 기기의 접속은 「관리자」 칸에 따로 셉니다(시험 접속이 회원·비회원 수치에 섞이지 않게).'
+                : '이 기기의 접속은 일반 회원·비회원으로 셉니다.';
+            document.getElementById('deviceToggle').textContent = on
+                ? '이 기기를 일반 기기로 세기'
+                : '이 기기를 관리자 기기로 세기';
+        }
+        document.getElementById('deviceToggle').onclick = function () {
+            const next = isAdminDevice() ? '0' : '1';
+            document.cookie = 'rs_no_usage=' + next + '; Max-Age=31536000; Path=/; SameSite=Lax; Secure';
+            renderDevice();
+        };
+
         async function load() {
             let data;
             try {
@@ -195,83 +255,100 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
                 return;
             }
 
+            renderDevice();
+            const from = data.firstDay && data.firstDay > data.since ? data.firstDay : data.since;
+            document.getElementById('periodLine').textContent =
+                '집계 기간: ' +
+                from +
+                ' ~ ' +
+                data.today.key +
+                (data.firstDay && data.firstDay > data.since
+                    ? ' (집계 시작일부터 · 30일이 차면 최근 30일)'
+                    : ' (최근 ' + data.windowDays + '일)');
+
             document.getElementById('todayActors').textContent = show(data.today.actors);
             document.getElementById('weekActors').textContent = show(data.week.actors);
             document.getElementById('monthActors').textContent = show(data.month.actors);
 
-            // 이벤트별 합계
+            // 구분(회원·비회원·관리자)별 합계. 구분 칸이 생기기 전의 집계 행은 회원으로 읽는다.
+            const zero = () => ({ member: 0, guest: 0, admin: 0, actors: 0 });
+            const put = (map, key, r) => {
+                const cur = map.get(key) || zero();
+                const who = r.who === 'guest' || r.who === 'admin' ? r.who : 'member';
+                cur[who] += r.count;
+                // 활성자는 날짜별 집계라 단순 합이 아니다 — 최댓값으로 "하루 최대 몇 명"을 보여 준다. 회원만.
+                if (who === 'member') cur.actors = Math.max(cur.actors, r.unique_actors);
+                map.set(key, cur);
+            };
+            const total = (v) => v.member + v.guest + v.admin;
+            const adm = (n) => '<td class="adm">' + show(n) + '</td>';
+
             const byEvent = new Map();
-            for (const r of data.daily) {
-                const cur = byEvent.get(r.event) || { count: 0, actors: 0 };
-                cur.count += r.count;
-                // 활성자는 날짜별 집계라 단순 합이 아니다 — 최댓값으로 "하루 최대 몇 명"을 보여 준다.
-                cur.actors = Math.max(cur.actors, r.unique_actors);
-                byEvent.set(r.event, cur);
-            }
+            for (const r of data.daily) put(byEvent, r.event, r);
 
-            const g = (e) => (byEvent.get(e) || { count: 0 }).count;
-            const loginViews = data.pages
-                .filter((p) => p.page === '/login' && p.event === 'page_view')
-                .reduce((s, p) => s + p.count, 0);
-            const funnel = [
-                ['회원 전용 벽을 만남', g('gate_blocked')],
-                ['로그인 화면 도달', loginViews],
-                ['가입 신청', g('signup')],
-                ['가입 승인', g('signup_approved')],
-            ];
-            document.getElementById('funnelBody').innerHTML = rowsHtml(
-                funnel.map((f) => '<tr><td>' + f[0] + '</td><td>' + show(f[1]) + '</td></tr>'),
-                2,
-                '집계는 매일 새벽에 갱신됩니다.',
-            );
-
-            // 화면별
             const pageAgg = new Map();
             const blockAgg = new Map();
             for (const p of data.pages) {
                 const target = p.event === 'gate_blocked' ? blockAgg : p.event === 'page_view' ? pageAgg : null;
-                if (!target) continue;
-                const cur = target.get(p.page) || { count: 0, actors: 0 };
-                cur.count += p.count;
-                cur.actors = Math.max(cur.actors, p.unique_actors);
-                target.set(p.page, cur);
+                if (target) put(target, p.page, p);
             }
-            const sorted = (m) => [...m.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 20);
+
+            // 벽 이탈은 비회원의 동선이다 — 비회원 칸이 본론이고, 관리자 칸은 시험 접속을 따로 떼어 보여 줄 뿐이다.
+            const ev = (e) => byEvent.get(e) || zero();
+            const login = pageAgg.get('/login') || zero();
+            const signup = ev('signup');
+            const approved = ev('signup_approved');
+            const funnel = [
+                ['회원 전용 벽을 만남', ev('gate_blocked').guest, ev('gate_blocked').admin],
+                ['로그인 화면 도달', login.guest, login.admin],
+                ['가입 신청', signup.member + signup.guest, signup.admin],
+                ['가입 승인', approved.member + approved.guest, approved.admin],
+            ];
+            document.getElementById('funnelBody').innerHTML = rowsHtml(
+                funnel.map((f) => '<tr><td>' + f[0] + '</td><td>' + show(f[1]) + '</td>' + adm(f[2]) + '</tr>'),
+                3,
+                '이 화면을 열 때마다 다시 집계합니다.',
+            );
+
+            const sorted = (m) => [...m.entries()].sort((a, b) => total(b[1]) - total(a[1])).slice(0, 20);
+            const fiveCols = (label, v) =>
+                '<tr><td>' +
+                label +
+                '</td><td>' +
+                show(v.member) +
+                '</td><td>' +
+                show(v.actors) +
+                '</td><td>' +
+                show(v.guest) +
+                '</td>' +
+                adm(v.admin) +
+                '</tr>';
 
             document.getElementById('pagesBody').innerHTML = rowsHtml(
-                sorted(pageAgg).map(
-                    ([page, v]) =>
-                        '<tr><td>' + page + '</td><td>' + show(v.count) + '</td><td>' + show(v.actors) + '</td></tr>',
-                ),
-                3,
-                '집계는 매일 새벽에 갱신됩니다.',
+                sorted(pageAgg).map(([page, v]) => fiveCols(page, v)),
+                5,
+                '이 화면을 열 때마다 다시 집계합니다.',
             );
 
             document.getElementById('blockedBody').innerHTML = rowsHtml(
-                sorted(blockAgg).map(([page, v]) => '<tr><td>' + page + '</td><td>' + show(v.count) + '</td></tr>'),
-                2,
+                sorted(blockAgg).map(
+                    ([page, v]) => '<tr><td>' + page + '</td><td>' + show(v.guest) + '</td>' + adm(v.admin) + '</tr>',
+                ),
+                3,
                 '비회원이 회원 전용 화면을 연 적이 없습니다.',
             );
 
             document.getElementById('eventsBody').innerHTML = rowsHtml(
-                [...byEvent.entries()]
-                    .sort((a, b) => b[1].count - a[1].count)
-                    .map(
-                        ([e, v]) =>
-                            '<tr><td>' +
-                            (EVENT_LABELS[e] || e) +
-                            '</td><td>' +
-                            show(v.count) +
-                            '</td><td>' +
-                            show(v.actors) +
-                            '</td></tr>',
-                    ),
-                3,
-                '집계는 매일 새벽에 갱신됩니다.',
+                sorted(byEvent).map(([e, v]) => fiveCols(EVENT_LABELS[e] || e, v)),
+                5,
+                '이 화면을 열 때마다 다시 집계합니다.',
             );
 
             document.getElementById('footnote').textContent =
-                '집계 갱신: 매일 새벽 (원시 기록은 보존 기간이 지나면 삭제되고 합계만 남습니다). ' +
+                (data.refreshedAt
+                    ? '집계 갱신: 방금(이 화면을 열 때마다 다시 계산합니다). '
+                    : '방금 집계에 실패해 지난 새벽 집계분을 보여 줍니다. ') +
+                '관리자 메뉴 화면은 세지 않습니다. 「회원 수」 밖의 숫자는 사람 수가 아니라 횟수입니다. 원시 기록은 보존 기간이 지나면 삭제되고 합계만 남습니다. ' +
                 '"회원 수"는 그 기간 중 하루 최대 인원입니다 — 날짜를 넘어 같은 사람을 이을 수 없으므로 합산하지 않습니다.' +
                 (minDisplay > 0 ? ' ' + minDisplay + '명 미만은 가려집니다.' : '');
         }

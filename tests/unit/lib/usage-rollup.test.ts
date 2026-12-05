@@ -34,9 +34,28 @@ describe('rollup 일자·이벤트 집계', () => {
             row({ actor_key: 'b' }),
             row({ actor_key: null }), // 비로그인 — 횟수에만
         ]);
-        expect(out).toHaveLength(1);
-        expect(out[0].count).toBe(4);
-        expect(out[0].unique_actors).toBe(2);
+        // 회원과 비회원은 따로 센다(2026-12-05) — 구분 칸이 없는 옛 행은 활동 키 유무로 가른다.
+        expect(out).toHaveLength(2);
+        const member = out.find((o) => o.who === 'member')!;
+        const guest = out.find((o) => o.who === 'guest')!;
+        expect(member.count).toBe(3);
+        expect(member.unique_actors).toBe(2);
+        expect(guest.count).toBe(1);
+        expect(guest.unique_actors).toBe(0);
+    });
+
+    it('관리자 기기의 접속은 관리자로 따로 세고, 활성 회원 수에 넣지 않는다', () => {
+        const rows = [
+            row({ actor_key: 'a', week_key: 'wa', month_key: 'ma', who: 'member' }),
+            row({ actor_key: null, who: 'admin' }),
+            row({ actor_key: null, who: 'admin' }),
+            row({ actor_key: null, who: 'guest' }),
+        ];
+        const out = aggregateDaily(rows);
+        expect(out.find((o) => o.who === 'admin')?.count).toBe(2);
+        expect(out.find((o) => o.who === 'guest')?.count).toBe(1);
+        const active = aggregateActive(rows);
+        expect(active.filter((a) => a.period === 'day').map((a) => a.unique_actors)).toEqual([1]);
     });
 
     it('한국 시간 기준으로 날짜를 가른다 — UTC 로 전날이어도', () => {
@@ -182,6 +201,12 @@ describe('관리자 사용 현황 화면 (소스 계약)', () => {
         expect(API).toMatch(/from\('usage_daily'\)/);
         expect(API).toMatch(/from\('usage_page_daily'\)/);
         expect(API).toMatch(/from\('usage_active'\)/);
+    });
+
+    it('열 때마다 다시 집계한다 — 관리자 확인 뒤에, 실패해도 응답은 낸다', () => {
+        expect(API.indexOf('runUsageRollup({ now })')).toBeGreaterThan(API.indexOf('403'));
+        expect(API).toMatch(/refreshedAt/);
+        expect(PAGE).toMatch(/data\.refreshedAt/);
     });
 
     it('가리기 설정을 화면이 따른다', () => {

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { createSupabaseServerClient, supabaseAdmin } from '../../../lib/supabase-server';
 import { kstDayKey, kstMonthKey, kstWeekKey } from '../../../lib/usage/record';
+import { runUsageRollup } from '../../../lib/usage/rollup';
 
 export const prerender = false;
 
@@ -34,13 +35,26 @@ export const GET: APIRoute = async ({ request, cookies }) => {
     if (!supabaseAdmin) return json({ error: '서버 설정 오류' }, 500);
 
     const now = new Date();
+
+    // 화면을 열 때마다 집계를 한 번 다시 돌린다. 야간 작업만 믿으면 "오늘"이 낮 내내 0 으로 보여
+    // 기록이 안 되는 것으로 읽힌다(2026-12-05 Dr. Ben). 집계는 몇 번을 돌려도 같은 결과이고
+    // 던지지 않는다 — 실패하면 야간 집계분을 그대로 보여 주고 사유만 errors 에 싣는다.
+    const refresh = await runUsageRollup({ now });
+
     const sinceDay = kstDayKey(new Date(now.getTime() - WINDOW_DAYS * 24 * 60 * 60 * 1000));
 
     const [dailyRes, pageRes, activeRes] = await Promise.all([
-        supabaseAdmin.from('usage_daily').select('day, event, count, unique_actors').gte('day', sinceDay),
-        supabaseAdmin.from('usage_page_daily').select('day, page, event, count, unique_actors').gte('day', sinceDay),
+        supabaseAdmin.from('usage_daily').select('day, event, who, count, unique_actors').gte('day', sinceDay),
+        supabaseAdmin
+            .from('usage_page_daily')
+            .select('day, page, event, who, count, unique_actors')
+            .gte('day', sinceDay),
         supabaseAdmin.from('usage_active').select('period, period_key, unique_actors'),
     ]);
+
+    // 집계가 시작된 날 — 화면이 "언제부터의 숫자인가"를 밝히는 데 쓴다.
+    const firstRes = await supabaseAdmin.from('usage_daily').select('day').order('day', { ascending: true }).limit(1);
+    const firstDay = (firstRes.data?.[0] as { day?: string } | undefined)?.day ?? null;
 
     const active = activeRes.data ?? [];
     const pick = (period: string, key: string) =>
@@ -55,6 +69,13 @@ export const GET: APIRoute = async ({ request, cookies }) => {
         month: { key: kstMonthKey(now), actors: pick('month', kstMonthKey(now)) },
         daily: dailyRes.data ?? [],
         pages: pageRes.data ?? [],
-        errors: [dailyRes.error?.message, pageRes.error?.message, activeRes.error?.message].filter(Boolean),
+        firstDay,
+        refreshedAt: refresh.error ? null : now.toISOString(),
+        errors: [
+            refresh.error ? `방금 집계 실패(야간 집계분 표시): ${refresh.error}` : undefined,
+            dailyRes.error?.message,
+            pageRes.error?.message,
+            activeRes.error?.message,
+        ].filter(Boolean),
     });
 };

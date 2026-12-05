@@ -112,8 +112,15 @@ function truncateToHour(at: Date): string {
     return d.toISOString();
 }
 
+/** 누구의 접속인가. 화면이 회원·비회원·관리자를 따로 보여 주는 근거(2026-12-05). */
+export type UsageWho = 'member' | 'guest' | 'admin';
+
 export interface UsageInput {
     event: string;
+    /** 관리자 기기에서 온 요청(optout.ts isAdminDevice). 로그인 여부와 무관하게 '관리자'로 센다. */
+    adminDevice?: boolean;
+    /** 구분을 직접 정한다 — 행위자와 사건의 주인이 다를 때(관리자가 누른 "가입 승인"은 회원의 사건). */
+    who?: UsageWho;
     page?: string | null;
     props?: Record<string, unknown> | null;
     userId?: string | null;
@@ -134,15 +141,22 @@ export async function recordUsage(input: UsageInput): Promise<boolean> {
         if (rawPage !== null && !isTrackablePath(rawPage)) return false;
 
         const at = input.at ?? new Date();
-        const keys = actorKeys(input.userId ?? null, at);
+        const who: UsageWho = input.who ?? (input.adminDevice ? 'admin' : input.userId ? 'member' : 'guest');
+        // 관리자는 활동 키를 남기지 않는다 — "활성 회원 수"는 회원만 세고, 관리자는 횟수면 충분하다.
+        const keys = actorKeys(who === 'member' ? (input.userId ?? null) : null, at);
 
-        const { error } = await supabaseAdmin.from('usage_events').insert({
+        const row = {
             event,
             page: rawPage ? normalizePage(rawPage) : null,
             props: sanitizeProps(event, input.props),
             hour: truncateToHour(at),
             ...keys,
-        });
+        };
+        let { error } = await supabaseAdmin.from('usage_events').insert({ ...row, who });
+        // 구분 칸(who)이 아직 없는 DB — 배포가 마이그레이션보다 먼저 나간 사이에도 기록은 이어 간다.
+        if (error && /\bwho\b/.test(error.message)) {
+            ({ error } = await supabaseAdmin.from('usage_events').insert(row));
+        }
         if (error) {
             log.warn('사용성 기록 실패', { event, message: error.message });
             return false;

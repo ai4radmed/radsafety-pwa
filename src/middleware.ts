@@ -4,6 +4,7 @@ import { isTrackablePath } from './lib/usage/events';
 import { isPublicPath } from './lib/public-paths';
 import { isMonitorRequest } from './lib/usage/monitor';
 import { recordUsage } from './lib/usage/record';
+import { isAdminDevice } from './lib/usage/optout';
 
 export const onRequest = defineMiddleware(async ({ request, cookies, locals }, next) => {
     const supabase = createSupabaseServerClient(request, cookies);
@@ -30,6 +31,7 @@ export const onRequest = defineMiddleware(async ({ request, cookies, locals }, n
                 event: blocked ? 'gate_blocked' : 'page_view',
                 page: pathname,
                 userId: session?.user?.id ?? null,
+                adminDevice: isAdminDevice(request),
             });
         }
     }

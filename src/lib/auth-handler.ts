@@ -1,3 +1,4 @@
+import { markAdminDevice } from './usage/optout';
 import { supabase, forceClearSupabaseCookies } from './supabase-browser';
 import { setUser, clearUser } from '../store/user';
 import { saveLastRoute } from './last-route';
@@ -70,6 +71,8 @@ async function updateUserStore(session: any) {
                     is_admin: !!profile.is_admin,
                     licenses: profile.licenses || [],
                 });
+                // 관리자가 로그인한 기기는 사용성 집계에서 뺀다 — 로그아웃 뒤의 시험 접속까지(optout.ts).
+                if (profile.is_admin) markAdminDevice();
                 checkNotifications(session.user.id);
                 document.dispatchEvent(new CustomEvent('user:loggedin'));
             } else {
