@@ -219,6 +219,8 @@ function getNotificationType(title: string): string {
         }
     </div>
     <script>
+        import { track } from '../lib/usage/track';
+        import { outEventOf } from '../lib/usage/menu';
         import { supabase } from '../lib/supabase-browser';
 
         console.log('🔔 Notifications page script loaded');
@@ -321,6 +323,9 @@ function getNotificationType(title: string): string {
 
                     // Navigate to link if exists
                     if (link) {
+                        // 알림에서 바깥 자료로 바로 나가는 경우 — 출처만 센다(어느 알림인지는 남기지 않는다).
+                        const out = outEventOf(link);
+                        if (out) track(out);
                         window.location.href = link;
                     }
                 });

@@ -119,6 +119,17 @@ export function initTracking(): void {
         }
     });
 
+    // 바깥 자료 링크(data-out="out_kins_sos" 등) — 어느 출처를 많이 보는지 센다. 어느 글인지는 남기지 않는다.
+    document.addEventListener(
+        'click',
+        (e) => {
+            const a = (e.target as Element | null)?.closest?.('a[data-out]');
+            const name = a?.getAttribute('data-out');
+            if (name) track(name);
+        },
+        { capture: true },
+    );
+
     // 앱 설치 — 설치율은 PWA 로 만든 보람을 재는 유일한 수치다.
     window.addEventListener('appinstalled', () => track('pwa_installed'));
 

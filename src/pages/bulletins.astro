@@ -298,7 +298,7 @@ export const prerender = false;
                 .map(
                     ({ root, followups }) => `<article class="card">
                     ${meta(root)}
-                    <div class="title"><a href="${esc(root.source_url)}" target="_blank" rel="noopener noreferrer">${esc(root.title)} ↗</a></div>
+                    <div class="title"><a href="${esc(root.source_url)}" data-out="${root.source === 'nssc' ? 'out_nssc' : 'out_nsic'}" target="_blank" rel="noopener noreferrer">${esc(root.title)} ↗</a></div>
                     ${body(root)}
                     ${
                         followups.length
@@ -306,7 +306,7 @@ export const prerender = false;
                                   .map(
                                       (f) => `<div class="followup">
                                         ${meta(f)}
-                                        <div class="title">후속 · <a href="${esc(f.source_url)}" target="_blank" rel="noopener noreferrer">${esc(f.title)} ↗</a></div>
+                                        <div class="title">후속 · <a href="${esc(f.source_url)}" data-out="${f.source === 'nssc' ? 'out_nssc' : 'out_nsic'}" target="_blank" rel="noopener noreferrer">${esc(f.title)} ↗</a></div>
                                         ${body(f)}
                                     </div>`,
                                   )
