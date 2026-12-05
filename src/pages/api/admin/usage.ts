@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { createSupabaseServerClient, supabaseAdmin } from '../../../lib/supabase-server';
 import { kstDayKey, kstMonthKey, kstWeekKey } from '../../../lib/usage/record';
 import { runUsageRollup } from '../../../lib/usage/rollup';
+import { LAWBOT_URL } from '../../../consts';
 
 export const prerender = false;
 
@@ -56,6 +57,25 @@ export const GET: APIRoute = async ({ request, cookies }) => {
     const firstRes = await supabaseAdmin.from('usage_daily').select('day').order('day', { ascending: true }).limit(1);
     const firstDay = (firstRes.data?.[0] as { day?: string } | undefined)?.day ?? null;
 
+    // 법령 챗봇 안의 이용 횟수 — 챗봇은 다른 사이트라 앱의 표에 없다. 챗봇이 센 합계를 서버끼리 읽어 온다.
+    // 실패해도 앱 집계는 그대로 내준다(챗봇이 잠깐 안 되거나 표가 아직 없을 수 있다).
+    let lawbot: { day: string; event: string; who: string; count: number }[] | null = null;
+    let lawbotError: string | undefined;
+    try {
+        const secret =
+            import.meta.env.LAWBOT_PASS_SECRET ||
+            (typeof process !== 'undefined' ? process.env.LAWBOT_PASS_SECRET : undefined);
+        if (!secret) throw new Error('연결 비밀값 미설정');
+        const res = await fetch(`${LAWBOT_URL}/api/usage.json?days=${WINDOW_DAYS}`, {
+            headers: { Authorization: `Bearer ${secret}`, 'user-agent': 'RadSafety-admin/1.0' },
+            signal: AbortSignal.timeout(6000),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        lawbot = ((await res.json()) as { rows?: typeof lawbot }).rows ?? [];
+    } catch (e) {
+        lawbotError = `법령 챗봇 집계를 읽지 못했습니다: ${e instanceof Error ? e.message : String(e)}`;
+    }
+
     const active = activeRes.data ?? [];
     const pick = (period: string, key: string) =>
         active.find((a: { period: string; period_key: string }) => a.period === period && a.period_key === key)
@@ -70,9 +90,11 @@ export const GET: APIRoute = async ({ request, cookies }) => {
         daily: dailyRes.data ?? [],
         pages: pageRes.data ?? [],
         firstDay,
+        lawbot,
         refreshedAt: refresh.error ? null : now.toISOString(),
         errors: [
             refresh.error ? `방금 집계 실패(야간 집계분 표시): ${refresh.error}` : undefined,
+            lawbotError,
             dailyRes.error?.message,
             pageRes.error?.message,
             activeRes.error?.message,

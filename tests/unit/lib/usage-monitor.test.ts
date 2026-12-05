@@ -82,3 +82,27 @@ describe('usage/optout — 관리자 기기 표식', () => {
         expect(PAGE).toMatch(/<th>비회원<\/th><th class="adm">관리자<\/th>/);
     });
 });
+
+describe('usage/menu — 메뉴별 이용·바깥 자료 출처', () => {
+    it('메뉴의 주소마다 화면 파일이 있고, 왼쪽 메뉴에 있는 것은 같은 주소를 쓴다', async () => {
+        const { USAGE_MENU } = await import('../../../src/lib/usage/menu');
+        for (const m of USAGE_MENU) {
+            if (!m.path) continue;
+            const name = m.path === '/' ? 'index' : m.path.slice(1);
+            expect(fs.existsSync(path.resolve(`src/pages/${name}.astro`)), m.path).toBe(true);
+        }
+    });
+
+    it('바깥 자료 출처는 모두 허용된 사건이고, 화면의 링크가 그 이름을 쓴다', async () => {
+        const { USAGE_OUTLINKS, outEventOf } = await import('../../../src/lib/usage/menu');
+        const { isKnownEvent } = await import('../../../src/lib/usage/events');
+        for (const o of USAGE_OUTLINKS) expect(isKnownEvent(o.event), o.event).toBe(true);
+        expect(isKnownEvent('lawbot_enter')).toBe(true);
+        const KINS = fs.readFileSync(path.resolve('src/pages/kins.astro'), 'utf-8');
+        for (const e of ['out_kins_sos', 'out_kins_pub', 'out_kins_notice', 'out_nssc']) expect(KINS).toContain(e);
+        expect(outEventOf('https://rasis.kins.re.kr/x')).toBe('out_kins');
+        expect(outEventOf('https://www.nssc.go.kr/ko/x')).toBe('out_nssc');
+        expect(outEventOf('https://radsafety-lawbot.vercel.app/upcoming')).toBe('out_lawbot');
+        expect(outEventOf('/mypage')).toBeNull();
+    });
+});
