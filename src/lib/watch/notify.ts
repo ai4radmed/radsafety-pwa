@@ -52,15 +52,16 @@ export function buildMemberNotification(
 
 /**
  * 보고 모드 — env WATCH_REPORT (health.yml 의 HEALTH_REPORT 와 같은 발상, 코드 변경·재배포 없이 Vercel env 로 전환).
- *   all     : 매 실행 보고 — 변화 없어도 "변화 없음 · N건" 하트비트(기본. 2026-09-20 Dr. Ben — 점검 프로세스 생존 확인용)
- *   changes : 변화·baseline·연속 실패(≥3)만 — 장기 운영 모드
- * env 값이 둘 다 아니면 all.
+ *   changes : 변화·baseline·연속 실패(≥3)만 (기본 — 2026-12-05 Dr. Ben. 아침마다 오는 "변화 없음"이 다른 알림을 묻었다.
+ *             감시가 살아 있는지는 아침 점검의 자가진단 watch-fresh 가 본다)
+ *   all     : 매 실행 보고 — 변화 없어도 "변화 없음 · N건". 감시를 새로 손본 뒤 며칠 지켜볼 때만 켠다
+ * env 값이 둘 다 아니면 changes.
  */
 export type WatchReportMode = 'all' | 'changes';
 
 export function getWatchReportMode(): WatchReportMode {
     const raw = import.meta.env.WATCH_REPORT || (typeof process !== 'undefined' ? process.env.WATCH_REPORT : undefined);
-    return raw === 'changes' ? 'changes' : 'all';
+    return raw === 'all' ? 'all' : 'changes';
 }
 
 /** 관리자 텔레그램 문안. changes 모드에서 알릴 것(변화·삭제·baseline·연속 실패)이 없으면 null. all 모드는 항상 문안. */
