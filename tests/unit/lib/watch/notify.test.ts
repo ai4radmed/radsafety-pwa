@@ -126,13 +126,13 @@ describe('watch/notify buildAdminSummary', () => {
         expect(s).toContain('신규 1');
     });
 
-    it('기본 모드는 all, WATCH_REPORT=changes 면 changes', () => {
+    it('기본 모드는 changes(변화 있을 때만), WATCH_REPORT=all 이면 매번 보고', () => {
         vi.stubEnv('WATCH_REPORT', '');
-        expect(getWatchReportMode()).toBe('all');
-        vi.stubEnv('WATCH_REPORT', 'changes');
         expect(getWatchReportMode()).toBe('changes');
-        vi.stubEnv('WATCH_REPORT', 'weird');
+        vi.stubEnv('WATCH_REPORT', 'all');
         expect(getWatchReportMode()).toBe('all');
+        vi.stubEnv('WATCH_REPORT', 'weird');
+        expect(getWatchReportMode()).toBe('changes');
         vi.unstubAllEnvs();
     });
 });
