@@ -21,6 +21,12 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
             </p>
         </div>
 
+        <p class="period" id="periodLine"></p>
+        <p class="device" id="deviceLine">
+            <span id="deviceText"></span>
+            <button type="button" id="deviceToggle" class="link-btn"></button>
+        </p>
+
         <div class="cards" id="activeCards">
             <div class="card">
                 <div class="card-label">오늘 활성 회원</div><div class="card-value" id="todayActors">-</div>
@@ -149,6 +155,21 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
             text-align: right;
             white-space: nowrap;
         }
+        .period,
+        .device {
+            font-size: 0.9rem;
+            margin: 0 0 0.6rem;
+        }
+        .link-btn {
+            background: none;
+            border: 0;
+            padding: 0;
+            margin-left: 0.4rem;
+            color: var(--primary, #2563eb);
+            text-decoration: underline;
+            cursor: pointer;
+            font: inherit;
+        }
         .footnote {
             font-size: 0.8rem;
             color: var(--text-muted);
@@ -184,6 +205,23 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
             return rows.join('');
         }
 
+        // 이 기기를 집계에서 빼는 표식(쿠키 rs_no_usage). 관리자로 로그인하면 자동으로 켜진다 — src/lib/usage/optout.ts
+        function deviceExcluded() {
+            return /(?:^|;\s*)rs_no_usage=1(?:;|$)/.test(document.cookie);
+        }
+        function renderDevice() {
+            const on = deviceExcluded();
+            document.getElementById('deviceText').textContent = on
+                ? '이 기기의 접속은 집계에서 제외됩니다(관리자·개발자 시험이 회원 이용으로 세어지지 않게).'
+                : '이 기기의 접속도 집계에 포함됩니다.';
+            document.getElementById('deviceToggle').textContent = on ? '이 기기도 세기' : '이 기기 제외하기';
+        }
+        document.getElementById('deviceToggle').onclick = function () {
+            const next = deviceExcluded() ? '0' : '1';
+            document.cookie = 'rs_no_usage=' + next + '; Max-Age=31536000; Path=/; SameSite=Lax; Secure';
+            renderDevice();
+        };
+
         async function load() {
             let data;
             try {
@@ -194,6 +232,17 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
                 document.getElementById('footnote').textContent = err instanceof Error ? err.message : String(err);
                 return;
             }
+
+            renderDevice();
+            const from = data.firstDay && data.firstDay > data.since ? data.firstDay : data.since;
+            document.getElementById('periodLine').textContent =
+                '집계 기간: ' +
+                from +
+                ' ~ ' +
+                data.today.key +
+                (data.firstDay && data.firstDay > data.since
+                    ? ' (집계 시작일부터 · 30일이 차면 최근 30일)'
+                    : ' (최근 ' + data.windowDays + '일)');
 
             document.getElementById('todayActors').textContent = show(data.today.actors);
             document.getElementById('weekActors').textContent = show(data.week.actors);
@@ -274,7 +323,7 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
                 (data.refreshedAt
                     ? '집계 갱신: 방금(이 화면을 열 때마다 다시 계산합니다). '
                     : '방금 집계에 실패해 지난 새벽 집계분을 보여 줍니다. ') +
-                '관리자 메뉴 화면은 세지 않습니다. 원시 기록은 보존 기간이 지나면 삭제되고 합계만 남습니다. ' +
+                '관리자 메뉴 화면과 관리자가 로그인했던 기기의 접속은 세지 않습니다. 건수는 사람 수가 아니라 횟수입니다. 원시 기록은 보존 기간이 지나면 삭제되고 합계만 남습니다. ' +
                 '"회원 수"는 그 기간 중 하루 최대 인원입니다 — 날짜를 넘어 같은 사람을 이을 수 없으므로 합산하지 않습니다.' +
                 (minDisplay > 0 ? ' ' + minDisplay + '명 미만은 가려집니다.' : '');
         }
