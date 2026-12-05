@@ -101,6 +101,7 @@ const PLAIN_DOCTOR = {
     schema: '데이터베이스 표 구조',
     'resend-config': '메일 발송 설정',
     'vapid-pair': '푸시 알림 키 짝',
+    'watch-fresh': 'KINS·원안위·법령 감시 실행',
     meta: '앱 버전·배포 정보',
     content: '안내 문서·자료 콘텐츠',
 };

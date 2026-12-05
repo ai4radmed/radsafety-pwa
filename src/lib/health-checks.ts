@@ -207,8 +207,28 @@ export async function checkFunctional(): Promise<CheckResult[]> {
         }),
     );
 
+    // 외부 자원 감시(KINS·원안위·법령)가 돌고 있는가 — 감시는 변화가 없으면 조용하므로(WATCH_REPORT 기본 changes)
+    // 죽어도 아무도 모른다. 하루 한 번(07:00 KST) 도는 작업이라 아침 점검(06:30) 시점의 마지막 실행은 23.5시간 전이다.
+    results.push(
+        await timed('watch-fresh', 5, async () => {
+            // 소스는 열 개 안팎 — 전부 읽어 가장 최근 실행을 고른다.
+            const { data, error } = await supabaseAdmin.from('watch_sources').select('last_run_at');
+            if (error) throw error;
+            const latest = ((data ?? []) as { last_run_at: string | null }[])
+                .map((r) => (r.last_run_at ? new Date(r.last_run_at).getTime() : 0))
+                .reduce((a, b) => Math.max(a, b), 0);
+            if (!latest) throw new Error('감시 실행 기록 없음');
+            const hours = Math.round((Date.now() - latest) / 3600000);
+            if (hours > WATCH_STALE_HOURS) throw new Error(`감시 멈춤 — 마지막 실행 ${hours}시간 전`);
+            return `${hours}시간 전`;
+        }),
+    );
+
     return results;
 }
+
+/** 감시가 이 시간 넘게 안 돌았으면 멈춘 것으로 본다. 하루 1회 + 지연·재시도 여유. */
+export const WATCH_STALE_HOURS = 30;
 
 // ── ⑥ 메타 ───────────────────────────────────────────────────────────
 export async function checkMeta(): Promise<CheckResult[]> {

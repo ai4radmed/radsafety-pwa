@@ -12,13 +12,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const h = vi.hoisted(() => {
     const selectResult = { error: null as unknown };
     const tableErrors: Record<string, unknown> = {};
+    const tableData: Record<string, unknown[]> = {};
     const mockSupabaseAdmin = {
         from: vi.fn((table: string) => ({
             select: vi.fn(() =>
                 Promise.resolve(
                     table in tableErrors
                         ? { error: tableErrors[table], count: null }
-                        : { error: selectResult.error, count: 0 },
+                        : { error: selectResult.error, count: 0, data: tableData[table] ?? [] },
                 ),
             ),
         })),
@@ -32,14 +33,17 @@ const h = vi.hoisted(() => {
         },
     };
 
-    return { selectResult, tableErrors, mockSupabaseAdmin };
+    return { selectResult, tableErrors, tableData, mockSupabaseAdmin };
 });
 
 vi.mock('../../../src/lib/supabase-server', () => ({
     supabaseAdmin: h.mockSupabaseAdmin,
 }));
 
-const { selectResult, tableErrors } = h;
+const { selectResult, tableErrors, tableData } = h;
+// 감시가 방금 돈 상태를 기본으로 둔다 — 멈춤 시험만 이 값을 바꾼다.
+const freshWatch = () => (tableData.watch_sources = [{ last_run_at: new Date(Date.now() - 3600000).toISOString() }]);
+freshWatch();
 
 // 유효한 기본 env 셋
 function stubValidEnv() {
@@ -146,7 +150,18 @@ describe('checkFunctional', () => {
     it('Resend·VAPID 유효 → 둘 다 ok', async () => {
         const results = await checkFunctional();
         expect(results.every((r) => r.ok)).toBe(true);
-        expect(results.map((r) => r.name)).toEqual(['resend-config', 'vapid-pair']);
+        expect(results.map((r) => r.name)).toEqual(['resend-config', 'vapid-pair', 'watch-fresh']);
+    });
+
+    it('감시가 30시간 넘게 안 돌았거나 기록이 없으면 watch-fresh ok:false', async () => {
+        tableData.watch_sources = [{ last_run_at: new Date(Date.now() - 40 * 3600000).toISOString() }];
+        let w = (await checkFunctional()).find((r) => r.name === 'watch-fresh');
+        expect(w?.ok).toBe(false);
+        expect(w?.detail).toContain('감시 멈춤');
+        tableData.watch_sources = [{ last_run_at: null }];
+        w = (await checkFunctional()).find((r) => r.name === 'watch-fresh');
+        expect(w?.ok).toBe(false);
+        freshWatch();
     });
 
     it('Resend 키 형식 불량 → resend-config ok:false', async () => {
@@ -183,6 +198,7 @@ describe('runChecks', () => {
             'schema',
             'resend-config',
             'vapid-pair',
+            'watch-fresh',
             'meta',
         ]);
     });
