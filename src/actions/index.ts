@@ -12,6 +12,7 @@ import { adminNotifyRecipients, sendAdminNotice } from '../lib/admin-notify';
 import { proposalActions } from './proposals';
 import { requireUser, requireAdmin } from './auth';
 import { recordUsage } from '../lib/usage/record';
+import { isAdminDevice } from '../lib/usage/optout';
 
 const logger = createLogger('actions');
 
@@ -365,7 +366,10 @@ export const server = {
                     // Don't fail the whole operation if email fails - data is saved
                 }
 
-                await recordUsage({ event: 'feedback_sent' });
+                await recordUsage({
+                    event: 'feedback_sent',
+                    who: isAdminDevice(context?.request) ? 'admin' : 'member',
+                });
 
                 return {
                     success: true,
@@ -936,7 +940,12 @@ export const server = {
                 logger.warn('제출 알림(텔레그램) 실패', { error });
             }
 
-            await recordUsage({ event: 'submission_sent', props: { kind }, userId: user.id });
+            await recordUsage({
+                event: 'submission_sent',
+                props: { kind },
+                userId: user.id,
+                adminDevice: isAdminDevice(context?.request),
+            });
 
             return { success: true, notified, telegram };
         },
@@ -993,7 +1002,8 @@ export const server = {
             if (updateError) throw new Error(updateError.message);
 
             // 벽 → 로그인 → 가입 → 승인 퍼널의 종점(U-2). 승인된 회원 기준이라 userId 는 대상자다.
-            await recordUsage({ event: 'signup_approved', userId: targetUserId });
+            // 누른 사람은 관리자지만 회원에게 일어난 일이다 — 회원 칸에 센다.
+            await recordUsage({ event: 'signup_approved', userId: targetUserId, who: 'member' });
 
             return { success: true };
         },
