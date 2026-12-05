@@ -154,14 +154,16 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
             font-size: 0.88rem;
             margin-top: 0.5rem;
         }
-        th,
-        td {
+        /* 표의 본문 줄은 스크립트가 나중에 넣는다 — 이 화면 전용(scoped) 규칙은 그 줄에 닿지 않아
+           제목 칸만 오른쪽으로 붙고 숫자는 왼쪽에 남았다(2026-12-05). 그래서 칸 규칙은 :global 로 건다. */
+        .usage-container :global(th),
+        .usage-container :global(td) {
             border: 1px solid var(--border-color);
             padding: 0.45rem 0.6rem;
             text-align: left;
         }
-        th:not(:first-child),
-        td:not(:first-child) {
+        .usage-container :global(th:not(:first-child)),
+        .usage-container :global(td:not(:first-child)) {
             text-align: right;
             white-space: nowrap;
         }
@@ -176,7 +178,7 @@ const minDisplay = USAGE_MIN_DISPLAY_COUNT;
             margin: 0 0 0.6rem;
         }
         .adm,
-        td.adm {
+        .usage-container :global(td.adm) {
             color: var(--text-muted);
             font-weight: 400;
         }
