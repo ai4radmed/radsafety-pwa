@@ -224,8 +224,47 @@ export async function checkFunctional(): Promise<CheckResult[]> {
         }),
     );
 
+    // 새로 가입할 수 있는가 — 가입은 드물어서 막혀도 아무도 모른다(2026-09-19~12-06 석 달간 옛 DB 트리거가
+    // 계정 생성을 막고 있었고, 회원 신고로 알았다). 앱의 가입(signUpWithUsername)과 같은 순서로
+    // 계정 생성 → 프로필 기록을 해 보고 곧바로 지운다. 서버 액션을 거치지 않으므로 관리자 알림·사용 집계는 없다.
+    results.push(
+        await timed(
+            'signup-ok',
+            5,
+            async () => {
+                const username = `${SIGNUP_PROBE_PREFIX}${Date.now().toString(36)}`;
+                const { data, error } = await supabaseAdmin.auth.admin.createUser({
+                    email: `${username}@radsafety.invalid`,
+                    password: `Hc-${crypto.randomUUID()}`,
+                    email_confirm: true,
+                });
+                if (error || !data?.user) throw new Error(`계정 생성 실패 — ${error?.message ?? '응답 없음'}`);
+                const id = data.user.id;
+                let failure = '';
+                try {
+                    const { error: profileError } = await supabaseAdmin
+                        .from('profiles')
+                        .upsert({ id, username, provider: 'email', status: 'pending' }, { onConflict: 'id' });
+                    if (profileError) failure = `프로필 기록 실패 — ${profileError.message}`;
+                } finally {
+                    const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(id);
+                    if (deleteError)
+                        failure = `${failure ? failure + ' / ' : ''}시험 계정 삭제 실패(${username}) — ${deleteError.message}`;
+                }
+                if (failure) throw new Error(failure);
+                return '시험 계정 생성·삭제';
+            },
+            SIGNUP_PROBE_TIMEOUT_MS,
+        ),
+    );
+
     return results;
 }
+
+/** 가입 점검이 만드는 시험 계정의 아이디 머리말 — 남아 있으면 삭제에 실패한 것이다. */
+export const SIGNUP_PROBE_PREFIX = 'zzhealth';
+/** 세 번 왕복(생성·기록·삭제)이라 다른 점검보다 넉넉히 준다. */
+const SIGNUP_PROBE_TIMEOUT_MS = 10000;
 
 /** 감시가 이 시간 넘게 안 돌았으면 멈춘 것으로 본다. 하루 1회 + 지연·재시도 여유. */
 export const WATCH_STALE_HOURS = 30;
