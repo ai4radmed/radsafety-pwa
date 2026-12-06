@@ -13,6 +13,7 @@ const h = vi.hoisted(() => {
     const selectResult = { error: null as unknown };
     const tableErrors: Record<string, unknown> = {};
     const tableData: Record<string, unknown[]> = {};
+    const signup = { createError: null as unknown, upsertError: null as unknown, deleteError: null as unknown };
     const mockSupabaseAdmin = {
         from: vi.fn((table: string) => ({
             select: vi.fn(() =>
@@ -22,10 +23,19 @@ const h = vi.hoisted(() => {
                         : { error: selectResult.error, count: 0, data: tableData[table] ?? [] },
                 ),
             ),
+            upsert: vi.fn(() => Promise.resolve({ error: signup.upsertError })),
         })),
         auth: {
             admin: {
                 listUsers: vi.fn(() => Promise.resolve({ data: { users: [] }, error: null })),
+                createUser: vi.fn(() =>
+                    Promise.resolve(
+                        signup.createError
+                            ? { data: { user: null }, error: signup.createError }
+                            : { data: { user: { id: 'probe-id' } }, error: null },
+                    ),
+                ),
+                deleteUser: vi.fn(() => Promise.resolve({ error: signup.deleteError })),
             },
         },
         storage: {
@@ -33,14 +43,14 @@ const h = vi.hoisted(() => {
         },
     };
 
-    return { selectResult, tableErrors, tableData, mockSupabaseAdmin };
+    return { selectResult, tableErrors, tableData, signup, mockSupabaseAdmin };
 });
 
 vi.mock('../../../src/lib/supabase-server', () => ({
     supabaseAdmin: h.mockSupabaseAdmin,
 }));
 
-const { selectResult, tableErrors, tableData } = h;
+const { selectResult, tableErrors, tableData, signup } = h;
 // 감시가 방금 돈 상태를 기본으로 둔다 — 멈춤 시험만 이 값을 바꾼다.
 const freshWatch = () => (tableData.watch_sources = [{ last_run_at: new Date(Date.now() - 3600000).toISOString() }]);
 freshWatch();
@@ -150,7 +160,7 @@ describe('checkFunctional', () => {
     it('Resend·VAPID 유효 → 둘 다 ok', async () => {
         const results = await checkFunctional();
         expect(results.every((r) => r.ok)).toBe(true);
-        expect(results.map((r) => r.name)).toEqual(['resend-config', 'vapid-pair', 'watch-fresh']);
+        expect(results.map((r) => r.name)).toEqual(['resend-config', 'vapid-pair', 'watch-fresh', 'signup-ok']);
     });
 
     it('감시가 30시간 넘게 안 돌았거나 기록이 없으면 watch-fresh ok:false', async () => {
@@ -162,6 +172,28 @@ describe('checkFunctional', () => {
         w = (await checkFunctional()).find((r) => r.name === 'watch-fresh');
         expect(w?.ok).toBe(false);
         freshWatch();
+    });
+
+    it('가입 점검 — 계정 생성이 막히면 signup-ok ok:false, 프로필 기록이 실패해도 시험 계정은 지운다', async () => {
+        signup.createError = { message: 'Database error creating new user' };
+        let r = (await checkFunctional()).find((x) => x.name === 'signup-ok');
+        expect(r?.ok).toBe(false);
+        expect(r?.detail).toContain('Database error creating new user');
+        signup.createError = null;
+
+        h.mockSupabaseAdmin.auth.admin.deleteUser.mockClear();
+        signup.upsertError = { message: 'column does not exist' };
+        r = (await checkFunctional()).find((x) => x.name === 'signup-ok');
+        expect(r?.ok).toBe(false);
+        expect(r?.detail).toContain('프로필 기록 실패');
+        expect(h.mockSupabaseAdmin.auth.admin.deleteUser).toHaveBeenCalledWith('probe-id');
+        signup.upsertError = null;
+
+        signup.deleteError = { message: 'boom' };
+        r = (await checkFunctional()).find((x) => x.name === 'signup-ok');
+        expect(r?.ok).toBe(false);
+        expect(r?.detail).toContain('시험 계정 삭제 실패');
+        signup.deleteError = null;
     });
 
     it('Resend 키 형식 불량 → resend-config ok:false', async () => {
@@ -199,6 +231,7 @@ describe('runChecks', () => {
             'resend-config',
             'vapid-pair',
             'watch-fresh',
+            'signup-ok',
             'meta',
         ]);
     });
