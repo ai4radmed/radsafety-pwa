@@ -125,6 +125,8 @@ export const prerender = false;
             render();
         }
 
+        let showUnnamed = false;
+
         function render() {
             const keyword = (searchInput?.value || '').trim().toLowerCase();
             const status = statusFilter?.value || '';
@@ -133,26 +135,45 @@ export const prerender = false;
                     (!keyword || (r.username || '').toLowerCase().includes(keyword)) &&
                     (!status || r.status === status),
             );
-            if (countEl) countEl.textContent = `${filtered.length}명`;
-            if (filtered.length === 0) {
-                tbody!.innerHTML = '<tr><td colspan="8" style="text-align:center;">표시할 회원이 없습니다.</td></tr>';
-                return;
-            }
-            tbody!.innerHTML = filtered
-                .map(
-                    (r) => `
-                <tr>
-                    <td>@${escapeHtml(r.username || '(미설정)')}</td>
-                    <td>${r.provider === 'kakao' ? '카카오' : '아이디'}</td>
+            // 아이디를 정한 회원만 기본으로 보인다. 아이디가 없는 계정은 9월 재설계 이전에 가입하고 아직 다시
+            // 들어오지 않은 사람들이라(카카오로 로그인하면 아이디를 정하게 된다) 아래에 접어 둔다 — 목록에
+            // `@(미설정)` 이 줄줄이 나와 지금 회원이 누구인지 알아보기 어려웠다(2026-12-08 Dr. Ben).
+            const named = filtered.filter((r) => r.username);
+            const unnamed = keyword ? [] : filtered.filter((r) => !r.username);
+            if (countEl) countEl.textContent = `${named.length}명`;
+            const rowHtml = (r: any) => `
+                <tr${r.username ? '' : ' class="row-unnamed"'}>
+                    <td>${r.username ? '@' + escapeHtml(r.username) : '<span class="self-note">(아이디 미설정)</span>'}</td>
+                    <td>${r.provider === 'kakao' ? '카카오' : r.username ? '아이디' : '시험 계정 등'}</td>
                     <td>${hospitalCell(r)}</td>
                     <td>${SOCIETY_MAP[r.society] || '-'}</td>
                     <td>${STATUS_MAP[r.status] || escapeHtml(r.status || '-')}</td>
                     <td>${adminCell(r)}</td>
                     <td>${publishCell(r)}</td>
                     <td>${r.created_at ? new Date(r.created_at).toLocaleDateString('ko-KR') : '-'}</td>
-                </tr>`,
-                )
-                .join('');
+                </tr>`;
+            let html = named.map(rowHtml).join('');
+            if (named.length === 0) {
+                html = '<tr><td colspan="8" style="text-align:center;">표시할 회원이 없습니다.</td></tr>';
+            }
+            if (unnamed.length > 0) {
+                const kakao = unnamed.filter((r) => r.provider === 'kakao').length;
+                const rest = unnamed.length - kakao;
+                const parts = [
+                    kakao ? `카카오 가입 ${kakao}명 — 카카오로 다시 로그인하면 아이디를 정합니다` : '',
+                    rest ? `시험 계정 등 ${rest}개` : '',
+                ].filter(Boolean);
+                html += `<tr class="row-fold"><td colspan="8">
+                    <button class="btn-mini" id="unnamedToggle">${showUnnamed ? '접기' : '펼치기'}</button>
+                    아이디 미설정 ${unnamed.length}명 <span class="self-note">(${parts.join(' · ')})</span>
+                </td></tr>`;
+                if (showUnnamed) html += unnamed.map(rowHtml).join('');
+            }
+            tbody!.innerHTML = html;
+            document.getElementById('unnamedToggle')?.addEventListener('click', () => {
+                showUnnamed = !showUnnamed;
+                render();
+            });
 
             tbody!.querySelectorAll('.btn-admin-toggle').forEach((btn) => {
                 btn.addEventListener('click', () =>
@@ -336,6 +357,13 @@ export const prerender = false;
         color: var(--text-main);
         border-radius: 6px;
         cursor: pointer;
+    }
+    :global(.row-fold td) {
+        background: var(--color-bg-subtle, rgba(127, 127, 127, 0.08));
+        font-size: 0.9em;
+    }
+    :global(.row-unnamed td) {
+        opacity: 0.75;
     }
     :global(.self-note) {
         color: var(--text-muted);
