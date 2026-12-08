@@ -242,9 +242,11 @@ export async function checkFunctional(): Promise<CheckResult[]> {
                 const id = data.user.id;
                 let failure = '';
                 try {
-                    const { error: profileError } = await supabaseAdmin
-                        .from('profiles')
-                        .upsert({ id, username, provider: 'email', status: 'pending' }, { onConflict: 'id' });
+                    const { error: profileError } = await supabaseAdmin.from('profiles').upsert(
+                        // is_test — 지워지기 전 1~2초 동안에도 관리자 회원 목록에 회원으로 비치지 않게.
+                        { id, username, provider: 'email', status: 'pending', is_test: true },
+                        { onConflict: 'id' },
+                    );
                     if (profileError) failure = `프로필 기록 실패 — ${profileError.message}`;
                 } finally {
                     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(id);
