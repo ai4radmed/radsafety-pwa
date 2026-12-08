@@ -144,7 +144,7 @@ export const prerender = false;
             const rowHtml = (r: any) => `
                 <tr${r.username ? '' : ' class="row-unnamed"'}>
                     <td>${r.username ? '@' + escapeHtml(r.username) : '<span class="self-note">(아이디 미설정)</span>'}</td>
-                    <td>${r.provider === 'kakao' ? '카카오' : r.username ? '아이디' : '시험 계정 등'}</td>
+                    <td>${r.provider === 'kakao' ? '카카오' : r.username ? '아이디' : '옛 가입'}</td>
                     <td>${hospitalCell(r)}</td>
                     <td>${SOCIETY_MAP[r.society] || '-'}</td>
                     <td>${STATUS_MAP[r.status] || escapeHtml(r.status || '-')}</td>
@@ -156,16 +156,11 @@ export const prerender = false;
             if (named.length === 0) {
                 html = '<tr><td colspan="8" style="text-align:center;">표시할 회원이 없습니다.</td></tr>';
             }
+            // 옛 계정은 profiles.provider 가 비어 있어(운영 실측 2026-12-08) 화면에서 카카오·시험 계정을 가를 수 없다.
             if (unnamed.length > 0) {
-                const kakao = unnamed.filter((r) => r.provider === 'kakao').length;
-                const rest = unnamed.length - kakao;
-                const parts = [
-                    kakao ? `카카오 가입 ${kakao}명 — 카카오로 다시 로그인하면 아이디를 정합니다` : '',
-                    rest ? `시험 계정 등 ${rest}개` : '',
-                ].filter(Boolean);
                 html += `<tr class="row-fold"><td colspan="8">
                     <button class="btn-mini" id="unnamedToggle">${showUnnamed ? '접기' : '펼치기'}</button>
-                    아이디 미설정 ${unnamed.length}명 <span class="self-note">(${parts.join(' · ')})</span>
+                    아이디 미설정 ${unnamed.length}명 <span class="self-note">(9월 개편 이전에 가입한 계정 — 카카오로 다시 로그인하면 아이디를 정합니다. 점검용 시험 계정 포함)</span>
                 </td></tr>`;
                 if (showUnnamed) html += unnamed.map(rowHtml).join('');
             }
