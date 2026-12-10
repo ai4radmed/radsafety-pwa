@@ -4,7 +4,13 @@ import path from 'path';
 import { isMonitorRequest, MONITOR_HEADER } from '../../../src/lib/usage/monitor';
 import { isAdminDevice } from '../../../src/lib/usage/optout';
 
-const req = (headers: Record<string, string>) => new Request('https://radsafety.kr/', { headers });
+// 시험 환경(브라우저 흉내)의 Request 는 cookie·sec-fetch-* 같은 금지 머리글을 지운다 — 머리글만 흉내 낸다.
+const req = (headers: Record<string, string>) => {
+    const map = new Map(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
+    return { headers: { get: (k: string) => map.get(k.toLowerCase()) ?? null } } as unknown as Request;
+};
+// 실제 브라우저가 화면을 열 때 붙이는 머리글(3겹 판정)
+const NAV = { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
 const CHROME =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36';
 const IOS =
@@ -12,12 +18,29 @@ const IOS =
 
 describe('usage/monitor — 사람이 아닌 요청', () => {
     it('실제 브라우저는 사람으로 본다', () => {
-        expect(isMonitorRequest(req({ 'user-agent': CHROME }))).toBe(false);
-        expect(isMonitorRequest(req({ 'user-agent': IOS }))).toBe(false);
+        expect(isMonitorRequest(req({ 'user-agent': CHROME, ...NAV }))).toBe(false);
+        expect(isMonitorRequest(req({ 'user-agent': IOS, ...NAV }))).toBe(false);
+    });
+
+    it('화면 전환 라우터의 fetch 도 사람이다 — navigate 가 아니어도 머리글이 있으면 된다', () => {
+        expect(
+            isMonitorRequest(req({ 'user-agent': CHROME, 'sec-fetch-mode': 'cors', 'sec-fetch-dest': 'empty' })),
+        ).toBe(false);
+    });
+
+    it('브라우저처럼 꾸민 식별 문자열이어도 Sec-Fetch 머리글이 없으면 기계다', () => {
+        expect(isMonitorRequest(req({ 'user-agent': CHROME }))).toBe(true);
+        expect(isMonitorRequest(req({ 'user-agent': IOS }))).toBe(true);
+    });
+
+    it('미리 불러오기는 화면을 연 것이 아니다', () => {
+        expect(isMonitorRequest(req({ 'user-agent': CHROME, ...NAV, 'sec-purpose': 'prefetch' }))).toBe(true);
+        expect(isMonitorRequest(req({ 'user-agent': CHROME, ...NAV, 'sec-purpose': 'prefetch;prerender' }))).toBe(true);
+        expect(isMonitorRequest(req({ 'user-agent': CHROME, ...NAV, purpose: 'prefetch' }))).toBe(true);
     });
 
     it('우리 무인 점검은 헤더로 스스로 밝힌다 — 브라우저 식별 문자열이 진짜여도 빠진다', () => {
-        expect(isMonitorRequest(req({ 'user-agent': CHROME, [MONITOR_HEADER]: 'playwright' }))).toBe(true);
+        expect(isMonitorRequest(req({ 'user-agent': CHROME, ...NAV, [MONITOR_HEADER]: 'playwright' }))).toBe(true);
     });
 
     it('헤드리스 브라우저·크롤러·명령줄 도구는 거른다', () => {
@@ -30,7 +53,7 @@ describe('usage/monitor — 사람이 아닌 요청', () => {
             'undici',
             'vercel-screenshot/1.0',
         ]) {
-            expect(isMonitorRequest(req({ 'user-agent': ua })), ua).toBe(true);
+            expect(isMonitorRequest(req({ 'user-agent': ua, ...NAV })), ua).toBe(true);
         }
     });
 
@@ -57,7 +80,10 @@ describe('usage/optout — 관리자 기기 표식', () => {
     // 시험 환경(브라우저 흉내)의 Request 는 cookie 머리글을 지운다 — 머리글만 흉내 낸 요청으로 시험한다.
     const withCookie = (cookie: string) =>
         ({
-            headers: { get: (k: string) => (k === 'cookie' ? cookie : k === 'user-agent' ? CHROME : null) },
+            headers: {
+                get: (k: string) =>
+                    k === 'cookie' ? cookie : k === 'user-agent' ? CHROME : k === 'sec-fetch-mode' ? 'navigate' : null,
+            },
         }) as unknown as Request;
 
     it('표식이 1 이면 관리자 기기다 — 버리지 않고 관리자로 센다(사람이 아닌 요청 판정과는 별개)', () => {
